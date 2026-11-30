@@ -1,0 +1,2620 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+    <title>梅花易数</title>
+    <script src="lunar.js" ></script>
+    <style>
+        /* 主题参数 */
+        ::-webkit-scrollbar {
+          display: none;
+        }
+        :root{
+          --bg:rgba(223, 220, 220, 0.1);--sfc:#FFF;--nav:rgba(237,237,237,.32);
+          --sonav:rgba(237,237,237,1);
+          --green:#07C160;--green-d:#06AD56;
+          --text:#000;--sub:#333333;--muted:#333333;
+          --bd:#ffffff;--div:rgba(0, 0, 0, 0.1);
+          --red:#ff6b6b;--sh:0 1px 4px rgba(0,0,0,.05);
+          --ibg:rgba(255, 255, 255, 0.521);--input-bd:#E6E6E6;
+          --wx-wood:#2d9d4e;--wx-fire:#e84040;--wx-earth:#9c7036;
+          --wx-gold:#dfb845;--wx-water:#3b8ad9;
+        }
+        [data-theme="dark"]{
+          --bg:rgba(0, 0, 0, 0.65);--sfc:#1C1C1E;--nav:rgba(17,17,17,.32);
+          --sonav:rgba(17,17,17,1);
+          --text:#E5E5E5;--sub:#8E8E93;--muted:#a7a7a7;
+          --bd:#2f2f30;--div:rgba(255, 255, 255, 0.1);
+          --sh:0 1px 4px rgba(0,0,0,.3);--ibg:rgba(0, 0, 0, 0.39);--input-bd:#3A3A3C;
+          --wx-wood:#4eca6e;--wx-fire:#ff6b6b;--wx-earth:#9c7036;
+          --wx-gold:#e0c050;--wx-water:#5eadff;
+        }
+        [data-theme="dark"] .mb{
+          background:rgba(78, 78, 80, 0.62);
+          border:1px solid rgba(255,255,255,.08);
+          box-shadow:0 1px 8px rgba(0,0,0,.2);
+        }
+
+        /* 全局样式 */
+        *{scrollbar-width: none;-ms-overflow-style: none;margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent; -ms-overflow-style: none;}
+        *::-webkit-scrollbar { display: none; width: 0; background: transparent;}
+        html, body {height:100%;overscroll-behavior: none;}
+        body{-ms-overflow-style: none;scrollbar-width: none;font-family:'Noto Sans SC','PingFang SC','Microsoft YaHei',sans-serif;
+          background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;overflow:hidden;}
+        body.no-scroll{overflow:hidden;overscroll-behavior:none;touch-action:none;}
+
+        /* 导航栏样式 */
+        .nav{position:fixed;top:0;left:0;right:0;height:80px;border-bottom:1px solid var(--div);
+          background:var(--nav);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);
+          display:flex;align-items:center;
+          justify-content:center;z-index:100;padding-top: 35px;box-shadow:3px 3px 5px rgba(0, 0, 0, 0.137)}
+        .nav .bk,.nav .th,.nav .hi{position:absolute;top:75%;transform:translateY(-50%);
+          width:44px;height:44px;display:flex;align-items:center;justify-content:center;
+          background:none;border:none;color:var(--text);cursor:pointer;border-radius:10px}
+        .nav .bk{left:4px;font-size:30px;font-weight:300;line-height:1;}
+        .nav .th{right:4px;padding:0}
+        .nav .bk:active,.nav .th:active{background:var(--div)}
+        .nav .bk.off{display:none}
+        .nav .tt{font-size:17px;font-weight:600;}
+        .nav .hi{right:48px;font-size:20px;opacity:.75}
+        .nav .hi:active{opacity:1;background:var(--div)}
+
+        /* 纯色模式下关闭所有毛玻璃 */
+        body.solid-bg *{
+          -webkit-backdrop-filter:none!important;
+          backdrop-filter:none!important;
+        }
+        /* 纯色模式下导航栏和弹窗不透明 */
+        body.solid-bg .nav{
+          background:var(--sonav)!important;
+          border-bottom:.5px solid var(--bd);
+        }
+        body.solid-bg .toast{
+          background:var(--sfc)!important;
+          border:1px solid var(--bd)!important;
+        }
+        body.solid-bg .sheet{
+          background:var(--sfc)!important;
+          border:1px solid var(--bd)!important;
+        }
+        body.solid-bg .sheet-hd{
+          background:var(--sfc)!important;
+          box-shadow:3px 3px 5px rgba(0, 0, 0, 0.137)
+        }
+        body.solid-bg .sheet-it{
+          background:var(--sfc)!important;
+        }
+
+        /* ── 页面基础 ── */
+        .pg{
+          display:none;position:fixed;top:0;left:0;right:0;bottom:0;
+          padding-top:100px;padding-bottom:60px;overflow-y:auto;max-height:100vh;
+          -webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+          z-index:1;
+          will-change:transform;
+        }
+        .pg.on{display:block;height:auto}
+
+
+        /* 动画期间关掉子元素的毛玻璃，释放 GPU */
+        /* .pg.ios-enter *,.pg.ios-exit-left *,
+        .pg.ios-back-enter *,.pg.ios-back-exit *{
+          -webkit-backdrop-filter:none!important;
+          backdrop-filter:none!important;
+        } */
+
+        /* 动画期间暂停背景光效 */
+        /* body.anim .hyper-orb{
+          animation-play-state:paused!important;
+
+        } */
+
+        /* 界面切换动画 */
+        @keyframes ios-slide-in{
+          from{transform:translate3d(100%,0,0)}
+          to{transform:translate3d(0,0,0)}
+        }
+        @keyframes ios-slide-out-left{
+          from{transform:translate3d(0,0,0)}
+          to{transform:translate3d(-100%,0,0)}
+        }
+        @keyframes ios-slide-in-left{
+          from{transform:translate3d(-100%,0,0)}
+          to{transform:translate3d(0,0,0)}
+        }
+        @keyframes ios-slide-out{
+          from{transform:translate3d(0,0,0)}
+          to{transform:translate3d(100%,0,0)}
+        }
+
+        /* 前进：新页从右滑入 */
+        .pg.ios-enter{
+          display:block!important;
+          animation:ios-slide-in .38s cubic-bezier(.25,.46,.45,.94) forwards;
+          z-index:10;
+        }
+        /* 前进：旧页向左退 */
+        .pg.ios-exit-left{
+          display:block!important;
+          animation:ios-slide-out-left .38s cubic-bezier(.25,.46,.45,.94) forwards;
+          z-index:5;
+        }
+        /* 返回：旧页从左迎回 */
+        .pg.ios-back-enter{
+          display:block!important;
+          animation:ios-slide-in-left .38s cubic-bezier(.25,.46,.45,.94) forwards;
+          z-index:5;
+        }
+        /* 返回：当前页向右滑出 */
+        .pg.ios-back-exit{
+          display:block!important;
+          animation:ios-slide-out .38s cubic-bezier(.25,.46,.45,.94) forwards;
+          z-index:10;
+        }
+
+        /* 首页主要元素 */
+        .home{padding:50px 30px 0px 30px;display:flex;flex-direction:column;align-items:center;position: relative;height: 80vh;}
+        .logo{width:100px;height:100px;
+          background:rgba(255, 0, 200, 0.5);
+          border-radius:25px;display:flex;align-items:center;justify-content:center;
+          margin-bottom:14px;position:relative;
+          -webkit-backdrop-filter:blur(30px) saturate(300%) brightness(1.5);
+          backdrop-filter:blur(30px) saturate(600%) brightness(1.5);
+          box-shadow:5px 5px 5px rgba(0, 0, 0, 0.212)}
+        [data-theme="dark"] .logo{
+          background:rgba(220, 54, 241, 0.45);
+        }
+        .logo svg{width:50px;height:50px;}
+        .sub{font-size:12px;color:var(--sub);letter-spacing:8px;margin-bottom:52px;padding-left:8px;}
+        .mb{width:100%;max-width:400px;height:66px;background:rgba(255,255,255,.62);border:none;
+          border-radius:20px;font-size:16px;font-weight:500;color:var(--text);
+          cursor:pointer;margin-bottom:14px;display:flex;align-items:center;padding:0 16px;
+          box-shadow:3px 3px 5px rgba(0, 0, 0, 0.137),inset 0 1px 0 rgba(255,255,255,.6);transition:transform .12s;font-family:inherit;-webkit-backdrop-filter:blur(40px) saturate(180%);backdrop-filter:blur(40px) saturate(180%)}
+        .mb:active{transform:scale(.97)}
+        .mb .ic{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;
+          justify-content:center;margin-right:14px;font-size:17px;color:#fff;flex-shrink:0;
+          -webkit-backdrop-filter:blur(20px) saturate(200%);backdrop-filter:blur(20px) saturate(200%);
+          border:1px solid rgba(255,255,255,.25)}
+        .mb .ic svg{width:32px;height:32px}
+        .mb .ic.a{background:rgba(7,193,96,.72);
+          animation:ic-color-a 8s ease-in-out infinite alternate}
+        .mb .ic.b{background:rgba(87,107,149,.72);
+          animation:ic-color-b 10s ease-in-out infinite alternate}
+        [data-theme="dark"] .mb .ic.a{background:rgba(7,193,96,.6);}
+        [data-theme="dark"] .mb .ic.b{background:rgba(87,107,149,.6);}
+
+
+        @keyframes ic-color-a{
+          0%  {background:rgba(7,193,96,.72);box-shadow:0 2px 16px rgba(7,193,96,.25)}
+          50% {background:rgba(0,180,180,.72);box-shadow:0 2px 16px rgba(0,180,180,.25)}
+          100%{background:rgba(7,193,96,.72);box-shadow:0 2px 16px rgba(7,193,96,.25)}
+        }
+        @keyframes ic-color-b{
+          0%  {background:rgba(87,107,149,.72);box-shadow:0 2px 16px rgba(87,107,149,.25)}
+          50% {background:rgba(120,90,180,.72);box-shadow:0 2px 16px rgba(120,90,180,.25)}
+          100%{background:rgba(87,107,149,.72);box-shadow:0 2px 16px rgba(87,107,149,.25)}
+        }
+
+        .mb .ar{margin-left:auto;color:var(--muted);font-size:18px;font-weight:300}
+
+        /* 二级页面时间起卦主要元素 */
+        .fm{padding:16px}
+        .sec{background:rgba(255,255,255,.52);border-radius:20px;margin-bottom:16px;
+          box-shadow:3px 3px 5px rgba(0, 0, 0, 0.137),inset 0 1px 0 rgba(255,255,255,.6);overflow:hidden;-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);border:none}
+        [data-theme="dark"] .sec{background:rgba(78,78,80,.62);border:1px solid rgba(255,255,255,.08);box-shadow:0 1px 8px rgba(0,0,0,.2)}
+        .row{display:flex;align-items:center;padding:0 6px 0 16px;min-height:50px;
+          border-bottom:.5px solid var(--div)}.row:last-child{border-bottom:none}
+        .lb{font-size:15px;color:var(--text);min-width:70px;flex-shrink:0;white-space:nowrap}
+        .ip{flex:1;border:none;background:rgba(255,255,255,.2);font-size:15px;color:var(--text);
+          outline:none;text-align:right;font-family:inherit;min-width:0;padding:10px 12px;
+          border-radius:15px;-webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);
+          transition:background .2s,box-shadow .2s;box-shadow:inset 0 1px 2px rgba(0,0,0,.04)}
+        [data-theme="dark"] .ip{background:rgba(99, 97, 97, 0.2);border:1px solid rgba(255,255,255,.08)}
+        .ip:focus{background:rgba(255,255,255,.28);box-shadow:0 0 0 2px rgba(7,193,96,.2),inset 0 1px 2px rgba(0,0,0,.04)}
+        [data-theme="dark"] .ip:focus{background:rgba(255,255,255,.12);box-shadow:0 0 0 2px rgba(7,193,96,.2),inset 0 1px 2px rgba(0,0,0,.2)}
+        .ip::placeholder{color:var(--muted)}
+        .csel{display:flex;align-items:center;justify-content:flex-end;flex:1;min-width:0}
+        .csel-btn{
+          display:flex;align-items:center;gap:6px;
+          background:rgba(255,255,255,.32);border:none;border-radius:15px;
+          padding:9px 14px;font-size:14px;color:var(--text);
+          cursor:pointer;font-family:inherit;transition:transform .12s,box-shadow .2s;
+          max-width:200px;min-width:90px;justify-content:space-between;
+          -webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);
+          box-shadow:0 1px 8px rgba(0,0,0,.04);
+        }
+        [data-theme="dark"] .csel-btn{background:rgba(78,78,80,0);border:1px solid rgba(255,255,255,.08);box-shadow:0 1px 8px rgba(0,0,0,.2)}
+        .csel-btn:active{transform:scale(.97)}
+        .csel-btn:focus{box-shadow:0 0 0 2px rgba(7,193,96,.25),0 1px 8px rgba(0,0,0,.04)}
+        .csel-btn .txt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;text-align:left}
+        .csel-btn .arr{
+          width:0;height:0;border-left:4px solid transparent;border-right:4px solid transparent;
+          border-top:5px solid var(--sub);flex-shrink:0;transition:transform .2s;
+        }
+        .sheet-mask{
+          position:fixed;inset:0;background:rgba(0,0,0,0);z-index:200;
+          transition:background .25s;pointer-events:none;
+        }
+        .sheet-mask.on{background:rgba(0,0,0,.45);pointer-events:auto}
+        .sheet{
+          position:fixed;left:0;right:0;bottom:0;z-index:201;
+          background:rgba(255,255,255,.62);border:1px solid rgba(255,255,255,.64);
+          -webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);
+          border-radius:30px 30px 0 0;
+          transform:translateY(100%);transition:transform .3s cubic-bezier(.32,.74,.22,1);
+          max-height:55vh;display:flex;flex-direction:column;
+          overscroll-behavior: contain;
+          -webkit-overflow-scrolling: touch;
+        }
+        [data-theme="dark"] .sheet{background:rgba(28,28,30,.62);border:1px solid rgba(255,255,255,.08)}
+        .sheet.on{transform:translateY(0)}
+        .sheet-hd{
+          position:relative;
+          display:flex;align-items:center;justify-content:space-between;
+          padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.12);flex-shrink:0;
+          background:rgba(255,255,255,.1);
+          -webkit-backdrop-filter:blur(24px) saturate(180%);
+          backdrop-filter:blur(24px) saturate(180%);
+          border-radius:30px 30px 0 0;
+        }
+        [data-theme="dark"] .sheet-hd{background:rgba(255,255,255,.1);border-bottom:1px solid rgba(255,255,255,.08)}
+        .sheet-hd .ttl{font-size:15px;font-weight:600;color:var(--text)}
+        .sheet-hd .cls{
+          width:30px;height:30px;border-radius:50%;background:var(--ibg);border:none;
+          display:flex;align-items:center;justify-content:center;font-size:16px;
+          color:var(--sub);cursor:pointer;font-family:inherit;line-height:1;
+        }
+        .sheet-hd .cls:active{background:var(--div)}
+        .sheet-bd{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:4px 0;flex:1;overscroll-behavior: contain;}
+        .sheet-it{
+          display:flex;align-items:center;padding:0 16px;min-height:46px;
+          font-size:15px;color:var(--text);cursor:pointer;transition:background .12s,transform .12s;
+          border-bottom:.5px solid var(--div);
+          background:rgba(255,255,255,.12);
+        }
+        [data-theme="dark"] .sheet-it{background:rgba(255,255,255,.04)}
+        .sheet-it:last-child{border-bottom:none}
+        .sheet-it:active{background:rgba(255,255,255,.18)}
+        [data-theme="dark"] .sheet-it:active{background:rgba(255,255,255,.08)}
+        .sheet-it.sel{background:rgba(7,193,96,.1)}
+        [data-theme="dark"] .sheet-it.sel{background:rgba(7,193,96,.16)}
+        .sheet-it .lbl{flex:1}
+        .sheet-it .ck{
+          width:20px;height:20px;border-radius:50%;border:2px solid var(--input-bd);
+          flex-shrink:0;display:flex;align-items:center;justify-content:center;
+          transition:border-color .15s,background .15s;
+        }
+        .sheet-it.sel .ck{border-color:var(--green);background:var(--green)}
+        .sheet-it.sel .ck::after{content:'';width:8px;height:8px;border-radius:50%;background:#fff}
+        .sheet-it.sel .lbl{color:var(--green);font-weight:600}
+
+        /* ── 数字输入区域 ── */
+        .num-row{display:flex;align-items:center;padding:0 6px 0 16px;min-height:50px;
+          border-bottom:.5px solid var(--div)}
+        .num-row:last-child{border-bottom:none}
+        .ni{display:flex;gap:8px;justify-content:flex-end;align-items:center;flex:1;min-width:0}
+        .ni input{-webkit-appearance:none;appearance:none;width:62px;
+          background:rgba(255,255,255,.32);border:none;border-radius:15px;
+          padding:9px 8px;font-size:15px;color:var(--text);outline:none;text-align:center;font-family:inherit;
+          transition:transform .12s,box-shadow .2s;-webkit-backdrop-filter:blur(25px) saturate(180%);backdrop-filter:blur(25px) saturate(180%);
+          box-shadow:0 1px 6px rgba(0,0,0,.04)}
+        [data-theme="dark"] .ni input{background:rgba(78,78,80,.62);border:1px solid rgba(255,255,255,.08);box-shadow:0 1px 6px rgba(0,0,0,.2)}
+        .ni input::-webkit-inner-spin-button,.ni input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+        .ni input:active{transform:scale(.95)}
+        .ni input:focus{box-shadow:0 0 0 2px rgba(7,193,96,.25),0 1px 6px rgba(0,0,0,.04)}
+        [data-theme="dark"] .ni input:focus{box-shadow:0 0 0 2px rgba(7,193,96,.2),0 1px 6px rgba(0,0,0,.2)}
+        .rb{width:calc(100% - 12px);margin:6px 6px;height:42px;
+          background:var(--ibg);color:var(--text);border:1px solid var(--input-bd);border-radius:15px;
+          font-size:14px;font-weight:500;cursor:pointer;font-family:inherit;
+          transition:background .15s,border-color .2s}
+        .rb:active{background:var(--div);border-color:var(--green)}
+
+        .sbtn{width:100%;height:50px;background:var(--green);border:none;border-radius:20px;
+          font-size:16px;font-weight:600;color:#fff;cursor:pointer;margin-top:24px;
+          transition:transform .12s,background .15s;font-family:inherit;letter-spacing:4px;box-shadow:3px 3px 5px rgba(0, 0, 0, 0.137)}
+        .sbtn:active{transform:scale(.97);background:var(--green-d)}
+        .res{padding:16px 16px 16px 16px}
+        .ic2{background:rgba(255,255,255,.32);border-radius:20px;padding:4px 0;margin-bottom:16px;
+          box-shadow:3px 3px 5px rgba(0, 0, 0, 0.137),inset 0 1px 0 rgba(255,255,255,.6);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);border:none}
+        [data-theme="dark"] .ic2{background:rgba(78,78,80,.62);border:1px solid rgba(255,255,255,.08);box-shadow:0 1px 8px rgba(0,0,0,.2)}
+        .ir{display:flex;padding:11px 16px;border-bottom:.5px solid var(--div);font-size:14px;line-height:1.65}
+        .ir:last-child{border-bottom:none}
+        .il{color:var(--sub);min-width:48px;flex-shrink:0;padding-top:1px}
+        .iv{color:var(--text);font-weight:500;flex:1;word-break:break-all}
+        .iv.red{color:var(--red)}
+        .hr{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:16px}
+        .hc{background:rgba(255,255,255,.32);border-radius:20px;padding:12px 4px 10px;text-align:center;
+          box-shadow:3px 3px 5px rgba(0, 0, 0, 0.137),inset 0 1px 0 rgba(255,255,255,.6);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);border:none}
+        [data-theme="dark"] .hc{background:rgba(78,78,80,.62);border:1px solid rgba(255,255,255,.08);box-shadow:0 1px 8px rgba(0,0,0,.2)}
+        .hc.main{border:1.5px solid var(--green)}
+        .hc .tp{font-size:14px;color:var(--sub);letter-spacing:3px;margin-bottom:4px}
+        .hc .nm{font-family:'Noto Serif SC','SimSun',serif;font-size:17px;font-weight:700;
+          color:var(--text);letter-spacing:2px;margin-bottom:1px}
+        .hc .ds{font-size:12px;color:var(--muted);margin-bottom:6px}
+        .lc{display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 0}
+        .lr{display:flex;align-items:center;justify-content:center;height:7px;position:relative;gap:10px}
+        .bar{height:7px;border-radius:2px;background:var(--text)}
+        .bar.f{width:46px}.bar.h{width:18px}
+        .lr.mv .bar{background:var(--red)}
+        .lr .md{position:absolute;right:-14px;top:50%;transform:translateY(-50%);
+          width:8px;height:8px;border-radius:50%;background:var(--red)}
+        .bg{display:flex;gap:6px;justify-content:center;margin-top:8px;flex-wrap:wrap}
+        .bdg{font-size:10px;padding:2px 8px;border-radius:4px;font-weight:600;letter-spacing:1px}
+        .bdg.ti{background:rgba(7,193,96,.12);color:var(--green)}
+        .bdg.yg{background:rgba(250,81,81,.12);color:var(--red)}
+        .ac{background:rgba(255,255,255,.32);border-radius:20px;padding:16px;margin-bottom:16px;
+          box-shadow:3px 3px 5px rgba(0, 0, 0, 0.137),inset 0 1px 0 rgba(255,255,255,.6);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);border:none}
+        [data-theme="dark"] .ac{background:rgba(78,78,80,.62);border:1px solid rgba(255,255,255,.08);box-shadow:0 1px 8px rgba(0,0,0,.2)}
+        .ac .at{font-size:15px;font-weight:600;color:var(--text);margin-bottom:12px;
+          padding-left:10px;border-left:3px solid var(--green)}
+        .ac .al{font-size:14px;color:var(--sub);line-height:2;}
+        .ac .al b{color:var(--text);font-weight:500}
+        .toast{position:fixed;top:80px;left:50%;transform:translateX(-50%) translateY(-16px);
+          background:rgba(0,0,0,.58);-webkit-backdrop-filter:blur(10px) saturate(50%);backdrop-filter:blur(30px) saturate(180%);color:#fff;padding:20px 44px;border-radius:18px;
+          font-size:14px;opacity:0;transition:opacity .3s,transform .3s;z-index:999;
+          pointer-events:none;white-space:nowrap}
+        .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+        @media(min-width:500px){.nav,.pg{max-width:440px;margin-left:auto;margin-right:auto}}
+        .wx{font-weight:700}
+
+
+        /* ── 新流动光背景 ── */
+        .hyper-bg{
+          position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;
+          background:var(--bg);
+          contain:strict;
+        }
+
+        .hyper-orb{
+          position:absolute;border-radius:50%;will-change:transform;
+          opacity:0.6;
+          backface-visibility:hidden;
+          transform:translateZ(0);
+        }
+        [data-theme="dark"] .hyper-orb{opacity:1}
+
+        /* ── 浅色模式（渐变自带柔边，blur 只需很小的值） ── */
+        .hyper-orb-a{
+          width:70vw;height:70vw;min-width:350px;min-height:350px;
+          top:-25%;left:-20%;
+          background:radial-gradient(circle,
+            rgba(156, 85, 255, 0.8) 0%,
+            rgba(156, 85, 255, 0.7) 18%,
+            rgba(100, 131, 255, 0.6) 36%,
+            rgba(70, 129, 255, 0.5) 54%,
+            transparent 72%);
+          filter:blur(12px);
+          animation:ha 22s ease-in-out infinite alternate,hca 28s linear infinite;
+        }
+        .hyper-orb-b{
+          width:65vw;height:65vw;min-width:320px;min-height:320px;
+          bottom:-20%;right:-15%;
+          background:radial-gradient(circle,
+            rgba(255,90,145,0.8) 0%,
+            rgba(255,90,145,0.7) 18%,
+            rgba(255,70,120,0.6) 36%,
+            rgba(255,60,100,0.5) 54%,
+            transparent 72%);
+          filter:blur(12px);
+          animation:hb 26s ease-in-out infinite alternate,hca 32s linear infinite reverse;
+        }
+        .hyper-orb-c{
+          width:55vw;height:55vw;min-width:280px;min-height:280px;
+          top:25%;right:-15%;
+          background:radial-gradient(circle,
+            rgba(50,175,255,0.8) 0%,
+            rgba(50,175,255,0.7) 18%,
+            rgba(60,120,235,0.6) 36%,
+            transparent 60%);
+          filter:blur(10px);
+          animation:hc 20s ease-in-out infinite alternate,hcb 25s linear infinite;
+        }
+        .hyper-orb-d{
+          width:50vw;height:50vw;min-width:250px;min-height:250px;
+          bottom:5%;left:5%;
+          background:radial-gradient(circle,
+            rgba(255,150,50,0.8) 0%,
+            rgba(255,150,50,0.7) 18%,
+            rgba(255,100,80,0.6) 36%,
+            transparent 60%);
+          filter:blur(10px);
+          animation:hd 24s ease-in-out infinite alternate,hcb 30s linear infinite reverse;
+        }
+
+        /* ── 深色模式 ── */
+        [data-theme="dark"] .hyper-orb-a{
+          background:radial-gradient(circle,
+            rgba(155,85,255,0.8) 0%,
+            rgba(155,85,255,0.7) 18%,
+            rgba(100,130,255,0.6) 36%,
+            rgba(70,130,255,0.5) 54%,
+            transparent 72%);
+          filter:blur(14px);
+        }
+        [data-theme="dark"] .hyper-orb-b{
+          background:radial-gradient(circle,
+            rgba(255,90,145,0.8) 0%,
+            rgba(255,90,145,0.7) 18%,
+            rgba(255,70,120,0.6) 36%,
+            rgba(255,60,100,0.5) 54%,
+            transparent 72%);
+          filter:blur(14px);
+        }
+        [data-theme="dark"] .hyper-orb-c{
+          background:radial-gradient(circle,
+            rgba(50,175,255,0.6) 0%,
+            rgba(50,175,255,0.5) 18%,
+            rgba(60,120,235,0.4) 36%,
+            transparent 60%);
+          filter:blur(12px);
+        }
+        [data-theme="dark"] .hyper-orb-d{
+          background:radial-gradient(circle,
+            rgba(255,150,50,0.6) 0%,
+            rgba(255,150,50,0.5) 18%,
+            rgba(255,100,80,0.4) 36%,
+            transparent 60%);
+          filter:blur(12px);
+        }
+        /* ── 位移动画 ── */
+        @keyframes ha{
+          0%  {transform:translate(0,0) scale(1)}
+          33% {transform:translate(18vw,12vh) scale(1.08)}
+          66% {transform:translate(8vw,28vh) scale(.92)}
+          100%{transform:translate(-5vw,10vh) scale(1.05)}
+        }
+        @keyframes hb{
+          0%  {transform:translate(0,0) scale(1)}
+          33% {transform:translate(-16vw,-10vh) scale(1.06)}
+          66% {transform:translate(-6vw,-26vh) scale(.94)}
+          100%{transform:translate(8vw,-12vh) scale(1.03)}
+        }
+        @keyframes hc{
+          0%  {transform:translate(0,0) scale(1)}
+          50% {transform:translate(-22vw,15vh) scale(1.1)}
+          100%{transform:translate(-10vw,-8vh) scale(.95)}
+        }
+        @keyframes hd{
+          0%  {transform:translate(0,0) scale(1)}
+          50% {transform:translate(20vw,-18vh) scale(1.08)}
+          100%{transform:translate(5vw,12vh) scale(.96)}
+        }
+
+        /* ── 变色动画 ── */
+        @keyframes hca{
+          from{filter:blur(80px) hue-rotate(0deg)}
+          to  {filter:blur(80px) hue-rotate(360deg)}
+        }
+        @keyframes hcb{
+          from{filter:blur(80px) hue-rotate(180deg)}
+          to  {filter:blur(80px) hue-rotate(540deg)}
+        }
+
+        /* 解卦按钮ui */
+        .ai-btn{
+          width:100%;padding:12px 0;border:none;border-radius:14px;
+          font-size:15px;font-weight:600;cursor:pointer;font-family:inherit;
+          color:#fff;position:relative;overflow:hidden;
+          background:linear-gradient(135deg,#6366f1,#a855f7,#ec4899,#f43f5e,#f97316,#eab308,#22c55e,#06b6d4,#6366f1);
+          background-size:400% 400%;
+          animation:ai-flow 6s ease infinite,ai-pulse 2.5s ease-in-out infinite;
+          box-shadow:0 0 20px rgba(139,92,246,.35),0 0 40px rgba(139,92,246,.15);
+          transition:transform .15s,box-shadow .3s;
+          letter-spacing:1px;
+        }
+        .ai-btn::before{
+          content:'';position:absolute;inset:0;
+          background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,.35) 45%,rgba(255,255,255,.5) 50%,rgba(255,255,255,.35) 55%,transparent 70%);
+          background-size:250% 100%;
+          animation:ai-shine 3s ease-in-out infinite;
+        }
+        .ai-btn:active{
+          transform:scale(.97);
+          box-shadow:0 0 30px rgba(139,92,246,.5),0 0 60px rgba(139,92,246,.2);
+        }
+
+        @keyframes ai-flow{
+          0%  {background-position:0% 50%}
+          50% {background-position:100% 50%}
+          100%{background-position:0% 50%}
+        }
+        @keyframes ai-shine{
+          0%  {background-position:200% 0}
+          100%{background-position:-50% 0}
+        }
+        @keyframes ai-pulse{
+          0%,100%{box-shadow:0 0 20px rgba(139,92,246,.35),0 0 40px rgba(139,92,246,.15)}
+          50%    {box-shadow:0 0 30px rgba(168,85,247,.5),0 0 60px rgba(236,72,153,.2)}
+        }
+
+        [data-theme="dark"] .ai-btn{
+          box-shadow:0 0 24px rgba(139,92,246,.45),0 0 50px rgba(139,92,246,.2);
+        }
+        [data-theme="dark"] .ai-btn:active{
+          box-shadow:0 0 35px rgba(139,92,246,.6),0 0 70px rgba(139,92,246,.3);
+        }
+
+
+        /* ── MIMO Sheet 内部样式 ── */
+        .mimo-field{
+          width:100%;padding:11px 14px;border-radius:15px;border:none;
+          font-size:15px;color:var(--text);background:rgba(255,255,255,.32);
+          outline:none;font-family:inherit;transition:box-shadow .2s;
+          -webkit-backdrop-filter:blur(20px) saturate(160%);backdrop-filter:blur(20px) saturate(160%);
+          box-shadow:inset 0 1px 2px rgba(0,0,0,.04)
+        }
+        [data-theme="dark"] .mimo-field{
+          background:rgba(99,97,97,.2);border:1px solid rgba(255,255,255,.08)
+        }
+        .mimo-field:focus{
+          box-shadow:0 0 0 2px rgba(7,193,96,.2),inset 0 1px 2px rgba(0,0,0,.04)
+        }
+        .mimo-field::placeholder{color:var(--muted)}
+        .mimo-test-btn{
+          width:100%;padding:10px;border-radius:15px;border:1px solid var(--input-bd);
+          background:var(--ibg);color:var(--text);font-size:14px;font-weight:500;
+          cursor:pointer;font-family:inherit;transition:background .15s
+        }
+        .mimo-test-btn:active{background:var(--div)}
+        .mimo-test-btn:disabled{opacity:.5;cursor:not-allowed}
+        .mimo-status{min-height:20px;margin:0 0 16px;text-align:center;font-size:13px;line-height:20px}
+        .mimo-status.ok{color:#07C160}
+        .mimo-status.err{color:var(--red)}
+        .mimo-actions{display:flex;gap:8px}
+        .mimo-cancel{
+          flex:1;padding:10px;border-radius:15px;border:1px solid var(--input-bd);
+          background:transparent;color:var(--text);font-size:14px;font-weight:500;
+          cursor:pointer;font-family:inherit
+        }
+        .mimo-cancel:active{background:var(--div)}
+        .mimo-confirm{
+          flex:1;padding:10px;border-radius:15px;border:none;background:var(--green);
+          color:#fff;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;
+          transition:background .15s
+        }
+        .mimo-confirm:active{background:var(--green-d)}
+         .mimo-confirm:disabled{opacity:.5;cursor:not-allowed;background:var(--green)}
+
+        /* AI文字样式 */
+        .ai-text{
+          background:linear-gradient(135deg,#6366f1,#a855f7,#ec4899,#f43f5e,#f97316,#eab308,#22c55e,#06b6d4,#6366f1);
+          background-size:400% 400%;
+          -webkit-background-clip:text;
+          background-clip:text;
+          -webkit-text-fill-color:transparent;
+          animation:ai-flow 6s ease infinite;
+          font-size:16px;line-height:1.8;
+        }
+        .ai-text span{opacity:0;transition:opacity .15s}
+        .ai-text span.show{opacity:1}
+        .ai-text p{margin:0 0 10px;text-indent:0;line-height:1.8}
+        .ai-text p:last-child{margin-bottom:0}
+        .ai-text b{font-weight:600}
+
+        /* ── 历史记录 ── */
+        .his-list{padding:16px;min-height:60vh}
+        .his-card{
+          background:rgba(255,255,255,.52);border-radius:20px;padding:16px;margin-bottom:12px;
+          box-shadow:3px 3px 5px rgba(0,0,0,.137),inset 0 1px 0 rgba(255,255,255,.6);
+          -webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);
+          cursor:pointer;transition:transform .12s;position:relative;
+        }
+        [data-theme="dark"] .his-card{background:rgba(78,78,80,.62);border:1px solid rgba(255,255,255,.08);box-shadow:0 1px 8px rgba(0,0,0,.2)}
+        .his-card:active{transform:scale(.97)}
+        .his-q{font-size:15px;font-weight:600;color:var(--text);margin-bottom:6px;
+          overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:30px}
+        .his-meta{font-size:12px;color:var(--sub);line-height:1.8}
+        .his-del{
+          position:absolute;top:14px;right:14px;width:28px;height:28px;
+          border-radius:50%;border:none;background:var(--ibg);
+          color:var(--sub);font-size:16px;cursor:pointer;
+          display:flex;align-items:center;justify-content:center;
+          transition:background .15s;
+        }
+        .his-del:active{background:var(--div);color:var(--red)}
+        .his-empty{
+          display:flex;flex-direction:column;align-items:center;justify-content:center;
+          min-height:50vh;color:var(--muted);font-size:14px;text-align:center;
+        }
+        .his-empty svg{width:60px;height:60px;opacity:.3;margin-bottom:16px}
+        .his-bar{display:flex;justify-content:flex-end;padding:8px 16px 0}
+        .his-clear{
+          font-size:13px;color:#fff;border:none;
+          background:var(--red);opacity:1;
+          cursor:pointer;padding:8px 16px;border-radius:12px;
+          font-family:inherit;font-weight:500;
+          transition:transform .12s,opacity .15s;
+        }
+        .his-clear:active{transform:scale(.95);opacity:1}
+        [data-theme="dark"] .his-clear{
+          background:rgba(201,54,54,1);
+        }
+
+        /* 确认弹窗按钮 */
+        #confirmSheet .cfm-cancel{
+          flex:1;padding:15px 50px;border-radius:15px;margin-right:18px;
+          border:1px solid var(--input-bd);
+          background:var(--ibg);color:var(--text);
+          font-size:14px;font-weight:500;
+          cursor:pointer;font-family:inherit;
+          -webkit-backdrop-filter:blur(20px) saturate(180%);
+          backdrop-filter:blur(20px) saturate(180%);
+          transition:transform .12s;
+        }
+        [data-theme="dark"] #confirmSheet .cfm-cancel{
+          background:rgba(78,78,80,.62);
+          border:1px solid rgba(255,255,255,.08);
+        }
+        #confirmSheet .cfm-cancel:active{transform:scale(.97)}
+        #confirmSheet .cfm-ok{
+          flex:1;padding:15px 50px;border-radius:15px;border:none;margin-left:18px;
+          background:var(--red);color:#fff;
+          font-size:14px;font-weight:600;
+          cursor:pointer;font-family:inherit;
+          transition:transform .12s,background .15s;
+        }
+        #confirmSheet .cfm-ok:active{transform:scale(.97);background:#a82e2e}
+
+        /* ── 历史记录加载动画 ── */
+        .his-card.his-enter{
+          animation:his-enter .4s cubic-bezier(.2,.8,.3,1) both;
+        }
+        @keyframes his-enter{
+          from{opacity:0;transform:translateX(100%)}
+          to{opacity:1;transform:translateX(0)}
+        }
+        /* ── 历史记录删除动画 ── */
+        .his-card.removing{
+          animation:his-remove .4s cubic-bezier(.4,0,.2,1) forwards;
+        }
+        .his-card.removing-all{
+          animation:his-remove .4s cubic-bezier(.4,0,.2,1) forwards;
+        }
+        @keyframes his-remove{
+          0%  {transform:translateX(0);opacity:1;max-height:200px;margin-bottom:12px;padding:16px}
+          40% {transform:translateX(-110%);opacity:0}
+          100%{transform:translateX(-110%);opacity:0;max-height:0;margin-bottom:0;padding:0}
+        }
+
+        /* 设置页 */
+        .settings-list{padding:16px;min-height:60vh}
+        .settings-section{
+          background:rgba(255,255,255,.52);border-radius:30px;margin-bottom:16px;
+          box-shadow:3px 3px 5px rgba(0,0,0,.137),inset 0 1px 0 rgba(255,255,255,.6);
+          overflow:hidden;-webkit-backdrop-filter:blur(30px) saturate(180%);
+          backdrop-filter:blur(30px) saturate(180%);
+        }
+        [data-theme="dark"] .settings-section{
+          background:rgba(78,78,80,.62);border:1px solid rgba(255,255,255,.08);
+          box-shadow:0 1px 8px rgba(0,0,0,.2);
+        }
+        .settings-title{
+          font-size:15px;font-weight:600;color:var(--text);
+          padding:14px 16px 10px;border-bottom:.5px solid var(--div);
+        }
+
+        .key-input-wrap{
+          position:relative;width:100%;
+        }
+        .key-input-wrap .mimo-field{
+          padding-right:44px;
+        }
+        .key-eye{
+          position:absolute;right:4px;top:50%;transform:translateY(-50%);
+          width:36px;height:36px;border:none;background:none;
+          cursor:pointer;display:flex;align-items:center;justify-content:center;
+          color:var(--sub);border-radius:10px;
+        }
+        .key-eye:active{background:var(--div)}
+        .key-eye svg{width:20px;height:20px}
+
+        /* ── 主题卡片 ── */
+        .theme-cards{
+          display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;padding:12px 12px;
+        }
+        .theme-card{
+          border-radius:20px;padding:12px 4px 10px;text-align:center;
+          background:rgba(255,255,255,.32);
+          box-shadow:3px 3px 5px rgba(0,0,0,.137),inset 0 1px 0 rgba(255,255,255,.6);
+          -webkit-backdrop-filter:blur(30px) saturate(180%);
+          backdrop-filter:blur(30px) saturate(180%);
+          cursor:pointer;transition:transform .12s,border-color .15s;
+          border:2px solid transparent;
+        }
+        [data-theme="dark"] .theme-card{
+          background:rgba(78,78,80,.62);border:1px solid rgba(255,255,255,.08);
+          box-shadow:0 1px 8px rgba(0,0,0,.2);
+        }
+        [data-theme="dark"] .theme-card.selected{border:2px solid var(--green)}
+        .theme-card:active{transform:scale(.95)}
+        .theme-card.selected{border:2px solid var(--green)}
+
+        /* 迷你预览 */
+        .tp2{
+          width:85%;height:150px;border-radius:10px;overflow:hidden;
+          margin:0 auto 8px;display:flex;flex-direction:column;
+        }
+        .tp-light{background:#f0f0f0;border:1px solid rgba(0,0,0,.08)}
+        .tp-dark{background:#222;border:1px solid rgba(255,255,255,.08)}
+        .tp-system{background:linear-gradient(135deg,#f0f0f0 50%,#222 50%)}
+
+        .tp-nav{height:13px;flex-shrink:0;border-bottom:1px solid transparent}
+        .tp-light .tp-nav{background:rgba(0,0,0,.05);border-color:rgba(0,0,0,.06)}
+        .tp-dark .tp-nav{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.04)}
+        .tp-system .tp-nav{background:rgba(128,128,128,.15);border-color:rgba(128,128,128,.1)}
+
+        .tp-content{flex:1;padding:4px;display:flex;flex-direction:column;gap:3px}
+        .tp-box{border-radius:3px;padding:3px;display:flex;flex-direction:column;gap:2px;flex:1}
+        .tp-light .tp-box{background:rgba(255,255,255,.85);box-shadow:0 1px 1px rgba(0,0,0,.04)}
+        .tp-dark .tp-box{background:rgba(60,60,64,.7);box-shadow:0 1px 1px rgba(0,0,0,.15)}
+        .tp-system .tp-box{background:rgba(128,128,128,.35)}
+
+        .tp-ln{height:2px;border-radius:1px}
+        .tp-light .tp-ln{background:rgba(0,0,0,.12)}
+        .tp-dark .tp-ln{background:rgba(255,255,255,.15)}
+        .tp-system .tp-ln{background:rgba(128,128,128,.45)}
+        .tp-ln.s{width:55%}
+
+        .tp-btn{width:45%;height:5px;border-radius:3px;margin:2px auto;background:var(--green);opacity:.5}
+
+        .theme-label{font-size:14px;color:var(--text);font-weight:500}
+
+        .settings-key-area{padding:12px 16px 16px}
+        .settings-btns{display:flex;gap:8px}
+
+        /* ── 模型卡片 ── */
+        .model-cards{
+          display:flex;flex-direction:column;gap:10px;padding:12px 16px 16px;
+        }
+        .model-card{
+          background:rgba(255,255,255,.32);border-radius:16px;padding:14px 16px;
+          cursor:pointer;transition:transform .12s,border-color .15s;
+          border:2px solid transparent;
+          box-shadow:0 1px 6px rgba(0,0,0,.04);
+          -webkit-backdrop-filter:blur(30px) saturate(180%);
+          backdrop-filter:blur(30px) saturate(180%);
+        }
+        [data-theme="dark"] .model-card{
+          background:rgba(78,78,80,.62);border:1px solid rgba(255,255,255,.08);
+          box-shadow:0 1px 8px rgba(0,0,0,.2);
+        }
+        .model-card.selected,
+        [data-theme="dark"] .model-card.selected{
+          border:2px solid var(--green)!important;
+          outline:2px solid var(--green);
+          outline-offset:-2px;
+        }
+        .model-card:active{transform:scale(.97)}
+        .model-card.selected{border:2px solid var(--green)}
+        .model-name{
+          display:flex;align-items:center;justify-content:space-between;
+          margin-bottom:8px;
+        }
+        .model-name .mn{font-size:15px;font-weight:600;color:var(--text)}
+        .model-tag{
+          font-size:10px;padding:2px 8px;border-radius:4px;font-weight:600;letter-spacing:1px;
+        }
+        .model-tag.fast{background:rgba(7,193,96,.12);color:var(--green)}
+        .model-tag.mid{background:rgba(255,165,0,.15);color:#e68a00}
+        .model-tag.slow{background:rgba(250,81,81,.12);color:var(--red)}
+        [data-theme="dark"] .model-tag.mid{background:rgba(255,185,50,.15);color:#ffb832}
+        .model-desc{font-size:12px;color:var(--sub);line-height:2}
+        .model-desc .dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:6px;vertical-align:middle}
+        .dot.speed-g{background:var(--green)}.dot.speed-o{background:#e68a00}.dot.speed-r{background:var(--red)}
+        .dot.token-g{background:var(--green)}.dot.token-o{background:#e68a00}.dot.token-r{background:var(--red)}
+        .dot.qual-g{background:var(--green)}.dot.qual-o{background:#e68a00}.dot.qual-r{background:var(--red)}
+
+
+        /* ── 背景卡片 ── */
+        .bg-cards{
+          display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;padding:12px 16px 16px;
+        }
+        .bg-card{
+          border-radius:20px;padding:12px 4px 10px;text-align:center;
+          background:rgba(255,255,255,.32);
+          box-shadow:3px 3px 5px rgba(0,0,0,.137),inset 0 1px 0 rgba(255,255,255,.6);
+          -webkit-backdrop-filter:blur(30px) saturate(180%);
+          backdrop-filter:blur(30px) saturate(180%);
+          cursor:pointer;transition:transform .12s;
+          border:2px solid transparent;
+          overflow:hidden;
+        }
+        .bp-custom{
+          width:72px;height:96px;border-radius:10px;overflow:hidden;
+          margin:0 auto 10px;position:relative;
+        }
+        .bp-custom img{
+          width:72px;height:96px;object-fit:cover;display:block;
+        }
+        [data-theme="dark"] .bg-card{
+          background:rgba(78,78,80,.62);border:1px solid rgba(255,255,255,.08);
+          box-shadow:0 1px 8px rgba(0,0,0,.2);
+        }
+        .bg-card:active{transform:scale(.95)}
+
+
+        /* 背景预览小图 */
+        .bp{
+          width:85%;height:96px;border-radius:12px;overflow:hidden;
+          margin:0 auto 10px;display:flex;flex-direction:column;
+        }
+        .bp-flow{background:linear-gradient(135deg,#9c55ff 0%,#5a83ff 25%,#ff5a91 50%,#ff6432 75%,#32b0ff 100%)}
+        .bp-solid{background:#ffffff}
+        [data-theme="dark"] .bp-solid{background:#111111}
+        .bp-solid .bp-nav{background:rgba(0,0,0,.04);border-bottom:1px solid rgba(0,0,0,.06)}
+        [data-theme="dark"] .bp-solid .bp-nav{background:rgba(255,255,255,.06);border-bottom:1px solid rgba(255,255,255,.04)}
+        .bp-solid .bp-box{background:rgba(255,255,255,.85);box-shadow:0 1px 1px rgba(0,0,0,.04)}
+        [data-theme="dark"] .bp-solid .bp-box{background:rgba(40,40,44,.7);box-shadow:0 1px 1px rgba(0,0,0,.15)}
+        .bp-solid .bp-ln{background:rgba(0,0,0,.12)}
+        [data-theme="dark"] .bp-solid .bp-ln{background:rgba(255,255,255,.15)}
+        .bp-nav{height:16px;flex-shrink:0}
+        .bp-flow .bp-nav{background:rgba(255,255,255,.15)}
+        .bp-content{flex:1;padding:6px;display:flex;flex-direction:column;gap:4px}
+        .bp-box{border-radius:4px;padding:4px;display:flex;flex-direction:column;gap:3px;flex:1}
+        .bp-flow .bp-box{background:rgba(255,255,255,.25);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+        .bp-ln{height:3px;border-radius:1.5px}
+        .bp-flow .bp-ln{background:rgba(255,255,255,.5)}
+        .bp-ln.s{width:55%}
+        .bp-btn{width:50%;height:6px;border-radius:3px;margin:3px auto;background:var(--green);opacity:.6}
+        .bg-label{font-size:14px;color:var(--text);font-weight:600;letter-spacing:1px}
+        .bg-tip{font-size:12px;color:var(--muted);margin-top:2px}
+        .bg-card.selected{
+          border:2px solid var(--green)!important;
+          outline:2px solid var(--green);
+          outline-offset:-2px;
+        }
+        .bg-repick{
+          width:80%;
+          display:inline-block;padding:4px 12px;border-radius:15px;
+          border:1px solid var(--input-bd);background:var(--ibg);
+          color:var(--text);font-size:12px;cursor:pointer;
+          font-family:inherit;transition:background .15s;
+          margin-top:2px;
+        }
+        .bg-repick:active{background:var(--div)}
+
+
+    </style>
+</head>
+<body>
+
+<!-- <div class="animated-bg"><div class="bg-dots"></div></div> -->
+<div class="hyper-bg">
+    <div class="hyper-orb hyper-orb-a"></div>
+    <div class="hyper-orb hyper-orb-b"></div>
+    <div class="hyper-orb hyper-orb-c"></div>
+    <div class="hyper-orb hyper-orb-d"></div>
+</div>
+
+<div class="nav">
+    <button class="bk off" id="bkBtn" onclick="goBack()">&#8249;</button>
+    <span class="tt" id="nT">梅花易数</span>
+    <button class="hi" id="hiBtn" onclick="go('history')">
+        <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"/>
+            <polyline points="12,6 12,12 16,14"/>
+        </svg>
+    </button>
+    <button class="th" id="thBtn" onclick="go('settings')">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+    </button>
+</div>
+
+<div class="pg on" id="pg-home">
+    <div class="home">
+        <div class="logo">
+            <svg viewBox="0 0 40 40" fill="none"><rect x="6" y="8" width="28" height="3.5" rx="1.5" fill="#fff"/>
+                <rect x="6" y="18" width="12" height="3.5" rx="1.5" fill="#fff"/><rect x="22" y="18" width="12" height="3.5" rx="1.5" fill="#fff"/>
+                <rect x="6" y="28" width="28" height="3.5" rx="1.5" fill="#fff"/></svg>
+        </div>
+        <div class="sub">梅 花 易 数</div>
+        <button class="mb" onclick="go('time')">
+    <span class="ic a">
+        <svg viewBox="0 0 40 40" fill="none">
+            <circle cx="20" cy="20" r="14" stroke="#fff" stroke-width="1.8" opacity=".9"/>
+            <path d="M20 10v10l7 5" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="20" cy="20" r="1.5" fill="#fff"/>
+            <circle cx="20" cy="20" r="17.5" stroke="#fff" stroke-width=".6" opacity=".3"/>
+        </svg>
+    </span>
+            时间起卦
+            <span class="ar">&#8250;</span>
+        </button>
+        <button class="mb" onclick="go('number')">
+    <span class="ic b">
+        <svg viewBox="0 0 40 40" fill="none">
+            <text x="8" y="17" font-size="11" font-weight="700" fill="#fff" font-family="'Noto Sans SC',sans-serif" opacity=".9">三</text>
+            <text x="8" y="31" font-size="11" font-weight="700" fill="#fff" font-family="'Noto Sans SC',sans-serif" opacity=".9">三</text>
+            <rect x="22" y="8" width="10" height="10" rx="2.5" stroke="#fff" stroke-width="1.4" opacity=".8"/>
+            <rect x="22" y="22" width="10" height="10" rx="2.5" stroke="#fff" stroke-width="1.4" opacity=".8"/>
+            <rect x="22" y="8" width="10" height="10" rx="2.5" fill="#fff" opacity=".15"/>
+            <rect x="22" y="22" width="10" height="10" rx="2.5" fill="#fff" opacity=".15"/>
+        </svg>
+    </span>
+            数字起卦
+            <span class="ar">&#8250;</span>
+        </button>
+
+        <div style="height: 50px ;bottom: 10px; font-size: 10px;text-align: center;color: #b3b3b6;position: absolute;">
+            <p>软件开发作者：谢树鑫</p>
+            <p>QQ号：853539212</p>
+            <p>说明：该软件永久免费仅供学习使用</p>
+        </div>
+    </div>
+</div>
+
+<div class="pg" id="pg-time"><div class="fm">
+    <div class="sec"><div class="row"><span class="lb">所问之事</span>
+        <input class="ip" id="tQ" placeholder="请输入您要问的事"></div></div>
+    <div class="sec">
+        <div class="row"><span class="lb">农历年份</span><div class="csel"><div class="csel-btn" data-cid="tY"><span class="txt"></span><span class="arr"></span></div></div></div>
+        <div class="row"><span class="lb">农历月份</span><div class="csel"><div class="csel-btn" data-cid="tM"><span class="txt"></span><span class="arr"></span></div></div></div>
+        <div class="row"><span class="lb">农历日期</span><div class="csel"><div class="csel-btn" data-cid="tD"><span class="txt"></span><span class="arr"></span></div></div></div>
+        <div class="row"><span class="lb">时　　辰</span><div class="csel"><div class="csel-btn" data-cid="tH"><span class="txt"></span><span class="arr"></span></div></div></div>
+    </div>
+    <button class="sbtn" onclick="doTime()">起 卦</button>
+</div></div>
+
+<div class="pg" id="pg-number"><div class="fm">
+    <div class="sec"><div class="row"><span class="lb">所问之事</span>
+        <input class="ip" id="nQ" placeholder="请输入您要问的事"></div></div>
+    <div class="sec">
+        <div class="num-row">
+            <span class="lb">三个数字</span>
+            <div class="ni">
+                <input type="number" id="n1" placeholder="一" min="1">
+                <input type="number" id="n2" placeholder="二" min="1">
+                <input type="number" id="n3" placeholder="三" min="1">
+            </div>
+        </div>
+        <button class="rb" onclick="doRandom()">随机填充</button>
+    </div>
+    <button class="sbtn" onclick="doNum()">起 卦</button>
+</div></div>
+
+<div class="pg" id="pg-history">
+    <div class="his-bar"><button class="his-clear" onclick="clearHistory()">清空记录</button></div>
+    <div class="his-list" id="hisList"></div>
+</div>
+
+<!-- 设置 -->
+<div class="pg" id="pg-settings">
+    <div class="settings-list">
+
+        <div class="settings-section">
+            <div class="settings-title">主题选择</div>
+            <div class="theme-cards">
+                <div class="theme-card" id="themeCardLight" onclick="selectTheme('light')">
+                    <div class="tp2 tp-light">
+                        <div class="tp-nav"></div>
+                        <div class="tp-content">
+                            <div class="tp-box"><div class="tp-ln"></div><div class="tp-ln s"></div></div>
+                            <div class="tp-box"><div class="tp-ln"></div><div class="tp-ln s"></div></div>
+                        </div>
+                        <div class="tp-btn"></div>
+                    </div>
+                    <div class="theme-label">浅色模式</div>
+                </div>
+                <div class="theme-card" id="themeCardDark" onclick="selectTheme('dark')">
+                    <div class="tp2 tp-dark">
+                        <div class="tp-nav"></div>
+                        <div class="tp-content">
+                            <div class="tp-box"><div class="tp-ln"></div><div class="tp-ln s"></div></div>
+                            <div class="tp-box"><div class="tp-ln"></div><div class="tp-ln s"></div></div>
+                        </div>
+                        <div class="tp-btn"></div>
+                    </div>
+                    <div class="theme-label">深色模式</div>
+                </div>
+                <div class="theme-card" id="themeCardSystem" onclick="selectTheme('system')">
+                    <div class="tp2 tp-system">
+                        <div class="tp-nav"></div>
+                        <div class="tp-content">
+                            <div class="tp-box"><div class="tp-ln"></div><div class="tp-ln s"></div></div>
+                            <div class="tp-box"><div class="tp-ln"></div><div class="tp-ln s"></div></div>
+                        </div>
+                        <div class="tp-btn"></div>
+                    </div>
+                    <div class="theme-label">跟随系统</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="settings-section">
+
+            <div class="settings-title">背景设置</div>
+
+            <div class="bg-cards">
+                <div class="bg-card" id="bgCardFlow" onclick="selectBg('flow')">
+                    <div class="bp bp-flow">
+                        <div class="bp-nav"></div>
+                        <div class="bp-content">
+                            <div class="bp-box"><div class="bp-ln"></div><div class="bp-ln s"></div></div>
+                            <div class="bp-box"><div class="bp-ln"></div><div class="bp-ln s"></div></div>
+                        </div>
+                        <div class="bp-btn"></div>
+                    </div>
+                    <div class="bg-label">流光背景</div>
+                    <div class="bg-tip">性能较高</div>
+                </div>
+
+                <div class="bg-card" id="bgCardSolid" onclick="selectBg('solid')">
+                    <div class="bp bp-solid">
+                        <div class="bp-nav"></div>
+                        <div class="bp-content">
+                            <div class="bp-box"><div class="bp-ln"></div><div class="bp-ln s"></div></div>
+                            <div class="bp-box"><div class="bp-ln"></div><div class="bp-ln s"></div></div>
+                        </div>
+                        <div class="bp-btn"></div>
+                    </div>
+                    <div class="bg-label">纯色背景</div>
+                    <div class="bg-tip">省电流畅</div>
+                </div>
+
+                <div class="bg-card bg-card-add" id="bgCardAdd" onclick="selectBg('custom')">
+                    <div class="bp-add" >+</div>
+                    <div class="bg-label">自定义背景</div>
+                    <div class="bg-tip">选择本地图片</div>
+                </div>
+
+            </div>
+        </div>
+
+        <div class="settings-section">
+            <div class="settings-title">AI 服务选择</div>
+            <div class="model-cards">
+                <div class="model-card" id="aiSvcMimo" onclick="selectAiService('mimo')">
+                    <div class="model-name">
+                        <span class="mn">小米 MiMo</span>
+                        <span class="model-tag fast">推荐</span>
+                    </div>
+                    <div class="model-desc"><span class="dot speed-g"></span>小米自研 AI 模型</div>
+                </div>
+                <div class="model-card" id="aiSvcDeepseek" onclick="selectAiService('deepseek')">
+                    <div class="model-name">
+                        <span class="mn">DeepSeek</span>
+                        <span class="model-tag mid">备选</span>
+                    </div>
+                    <div class="model-desc"><span class="dot qual-g"></span>深度推理 AI 模型</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MiMo 设置（默认显示） -->
+        <div id="mimoSettings">
+            <div class="settings-section" >
+                <div class="settings-title">设置 MiMo Key</div>
+                <div class="settings-key-area">
+                    <div class="key-input-wrap">
+                        <input type="password" id="setKeyInput" class="mimo-field" placeholder="请输入 MiMo API Key" autocomplete="off">
+                        <button class="key-eye" onclick="toggleKeyVisibility('setKeyInput', this)">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                                <circle cx="12" cy="12" r="3"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <div style="height:12px"></div>
+                    <div class="settings-btns">
+                        <button id="setKeyTest" onclick="testSetKey()" class="mimo-test-btn">测试 Key</button>
+                        <button id="setKeyModify" onclick="modifySetKey()" class="mimo-test-btn" style="display:none">修改</button>
+                    </div>
+                    <button id="setKeySave" onclick="saveSetKey()" class="mimo-confirm" style="width:100%" disabled>确认并保存</button>
+                </div>
+            </div>
+
+            <div class="settings-section">
+                <div class="settings-title">MiMo 模型选择</div>
+                <div class="model-cards">
+                    <div class="model-card" id="modelV26Flash" onclick="selectModel('mimo-v2.6-flash')">
+                        <div class="model-name">
+                            <span class="mn">MiMo 2.6 Flash</span>
+                            <span class="model-tag fast">推荐</span>
+                        </div>
+                        <div class="model-desc"><span class="dot speed-g"></span>速度：快</div>
+                        <div class="model-desc"><span class="dot token-g"></span>消耗：低</div>
+                        <div class="model-desc"><span class="dot qual-o"></span>质量：一般</div>
+                    </div>
+                    <div class="model-card" id="modelV26ProUltraSpeed" onclick="selectModel('mimo-v2.6-pro-ultraspeed')">
+                        <div class="model-name">
+                            <span class="mn">MiMo 2.6 Pro UltraSpeed</span>
+                            <span class="model-tag mid">均衡</span>
+                        </div>
+                        <div class="model-desc"><span class="dot speed-g"></span>速度：快</div>
+                        <div class="model-desc"><span class="dot token-r"></span>消耗：高</div>
+                        <div class="model-desc"><span class="dot qual-g"></span>质量：优秀</div>
+                    </div>
+                    <div class="model-card" id="modelV26Pro" onclick="selectModel('mimo-v2.6-pro')">
+                        <div class="model-name">
+                            <span class="mn">MiMo 2.6 Pro</span>
+                            <span class="model-tag slow">深度</span>
+                        </div>
+                        <div class="model-desc"><span class="dot speed-r"></span>速度：慢</div>
+                        <div class="model-desc"><span class="dot token-o"></span>消耗：中等</div>
+                        <div class="model-desc"><span class="dot qual-g"></span>质量：优秀</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- DeepSeek 设置（默认隐藏） -->
+        <div id="deepseekSettings" style="display:none">
+            <div class="settings-section">
+                <div class="settings-title">设置 DeepSeek Key</div>
+                <div class="settings-key-area">
+                    <div class="key-input-wrap">
+                        <input type="password" id="dsKeyInput" class="mimo-field" placeholder="请输入 DeepSeek API Key" autocomplete="off">
+                        <button class="key-eye" onclick="toggleKeyVisibility('dsKeyInput', this)">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                                <circle cx="12" cy="12" r="3"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <div style="height:12px"></div>
+                    <div class="settings-btns">
+                        <button id="dsKeyTest" onclick="testDsKey()" class="mimo-test-btn">测试 Key</button>
+                        <button id="dsKeyModify" onclick="modifyDsKey()" class="mimo-test-btn" style="display:none">修改</button>
+                    </div>
+                    <button id="dsKeySave" onclick="saveDsKey()" class="mimo-confirm" style="width:100%" disabled>确认并保存</button>
+                </div>
+            </div>
+
+            <div class="settings-section">
+                <div class="settings-title">DeepSeek 模型选择</div>
+                <div class="model-cards">
+                    <div class="model-card" id="dsModelFlash" onclick="selectDsModel('deepseek-flash')">
+                        <div class="model-name">
+                            <span class="mn">DeepSeek Flash</span>
+                            <span class="model-tag fast">快速</span>
+                        </div>
+                        <div class="model-desc"><span class="dot speed-g"></span>速度：快</div>
+                        <div class="model-desc"><span class="dot token-g"></span>消耗：低</div>
+                        <div class="model-desc"><span class="dot qual-o"></span>质量：一般</div>
+                    </div>
+                    <div class="model-card" id="dsModelPro" onclick="selectDsModel('deepseek-v4-pro')">
+                        <div class="model-name">
+                            <span class="mn">DeepSeek V4 Pro</span>
+                            <span class="model-tag mid">深度</span>
+                        </div>
+                        <div class="model-desc"><span class="dot speed-o"></span>速度：中等</div>
+                        <div class="model-desc"><span class="dot token-o"></span>消耗：中等</div>
+                        <div class="model-desc"><span class="dot qual-g"></span>质量：优秀</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+    <input type="file" id="bgImageInput" accept="image/*" style="display:none" onchange="onBgImagePicked(this)">
+</div>
+
+<div class="pg" id="pg-result">
+    <div class="res" id="resBox"></div>
+</div>
+
+<div class="sheet-mask" id="sheetMask"></div>
+<div class="sheet" id="sheet">
+    <div class="sheet-hd">
+        <span class="ttl" id="sheetTitle"></span>
+        <button class="cls" id="sheetClose">&times;</button>
+    </div>
+    <div class="sheet-bd" id="sheetBody"></div>
+</div>
+
+
+<!-- 历史记录清空提示框 -->
+<div class="sheet-mask" id="confirmMask"></div>
+<div class="sheet" id="confirmSheet">
+    <div class="sheet-hd">
+        <span class="ttl" id="confirmTitle">提示</span>
+        <button class="cls" id="confirmClose">&times;</button>
+    </div>
+    <div class="sheet-bd" style="padding:24px 16px 80px 16px;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:160px;">
+        <div id="confirmMsg" style="font-size:15px;color:var(--text);text-align:center;line-height:1.6;margin-bottom:24px;"></div>
+        <div class="mimo-actions">
+            <button id="confirmCancel" class="cfm-cancel">取消</button>
+            <button id="confirmOk" class="cfm-ok">确定</button>
+        </div>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+    /* ── Android 原生桥接回调 ── */
+    window._aiCallback = {};
+    var _cbCounter = 0;
+    function _genCbId() { return 'cb_' + (++_cbCounter) + '_' + Date.now(); }
+    var _skipSave = false;
+
+    var TG=['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'];
+    var DZ=['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
+    var MNAME=['正','二','三','四','五','六','七','八','九','十','冬','腊'];
+    var DNAME=['初一','初二','初三','初四','初五','初六','初七','初八','初九','初十',
+      '十一','十二','十三','十四','十五','十六','十七','十八','十九','二十',
+      '廿一','廿二','廿三','廿四','廿五','廿六','廿七','廿八','廿九','三十'];
+    var TNAME=['乾','兑','离','震','巽','坎','艮','坤'];
+    var TNAT=['天','泽','火','雷','风','水','山','地'];
+    var TELE=['金','金','火','木','木','水','土','土'];
+    var WXC = ['wx-gold','wx-gold','wx-fire','wx-wood','wx-wood','wx-water','wx-earth','wx-earth'];
+    var TLN=[[1,1,1],[1,1,0],[1,0,1],[1,0,0],[0,1,1],[0,1,0],[0,0,1],[0,0,0]];
+    var HN=[
+      ['乾','履','同人','无妄','姤','讼','遁','否'],
+      ['夬','兑','革','随','大过','困','咸','萃'],
+      ['大有','睽','离','噬嗑','鼎','未济','旅','晋'],
+      ['大壮','归妹','丰','震','恒','解','小过','豫'],
+      ['小畜','中孚','家人','益','巽','涣','渐','观'],
+      ['需','节','既济','屯','井','坎','蹇','比'],
+      ['大畜','损','贲','颐','蛊','蒙','艮','剥'],
+      ['泰','临','明夷','复','升','师','谦','坤']
+    ];
+    var currentHexInfo = null;
+    var ST=[
+      {n:'小寒',m:1,d:6},{n:'大寒',m:1,d:20},{n:'立春',m:2,d:4},{n:'雨水',m:2,d:19},
+      {n:'惊蛰',m:3,d:6},{n:'春分',m:3,d:21},{n:'清明',m:4,d:5},{n:'谷雨',m:4,d:20},
+      {n:'立夏',m:5,d:6},{n:'小满',m:5,d:21},{n:'芒种',m:6,d:6},{n:'夏至',m:6,d:21},
+      {n:'小暑',m:7,d:7},{n:'大暑',m:7,d:23},{n:'立秋',m:8,d:7},{n:'处暑',m:8,d:23},
+      {n:'白露',m:9,d:8},{n:'秋分',m:9,d:23},{n:'寒露',m:10,d:8},{n:'霜降',m:10,d:23},
+      {n:'立冬',m:11,d:7},{n:'小雪',m:11,d:22},{n:'大雪',m:12,d:7},{n:'冬至',m:12,d:22}
+    ];
+
+    var HOUR_STEM_BASE=[0,2,4,6,8];
+    function hourGanZhi(dgi,hzi){return TG[(HOUR_STEM_BASE[dgi%5]+hzi)%10]+DZ[hzi];}
+    function hourToZhiIdx(h){if(h>=23||h<1)return 0;return Math.floor((h+1)/2);}
+    function getHourName(h){var names=['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];return names[hourToZhiIdx(h)]+'时';}
+
+    var CS={};
+    function initCustomSelect(cid,items,defaultIdx,title){
+      var btn=document.querySelector('.csel-btn[data-cid="'+cid+'"]');
+      if(!btn)return;
+      CS[cid]={items:items,value:items[defaultIdx].v,btn:btn,title:title};
+      btn.querySelector('.txt').textContent=items[defaultIdx].t;
+      btn.addEventListener('click',function(e){e.preventDefault();openSheet(cid);});
+    }
+    // 农历某月的实际天数（29 或 30）。UI 里只有非闰月，m 恒为正。
+    function lunarMonthDays(y,m){
+      try{
+        var lm=LunarMonth.fromYm(y,m);
+        if(lm&&lm.getDayCount()>0)return lm.getDayCount();
+      }catch(e){}
+      return 30;
+    }
+
+    // 按当前选中的年月重建“日期”选项，并尽量保留已选中的那一天
+    function refreshDayOptions(keepDay){
+      var cY=CS['tY'],cM=CS['tM'],cD=CS['tD'];
+      if(!cY||!cM||!cD)return;
+      var days=lunarMonthDays(+cY.value,+cM.value);
+      var want=keepDay||+cD.value||1;
+      if(want>days)want=days;
+      var items=[];
+      for(var d=1;d<=days;d++)items.push({v:String(d),t:DNAME[d-1]});
+      cD.items=items;
+      cD.value=String(want);
+      var txt=cD.btn.querySelector('.txt');
+      if(txt)txt.textContent=DNAME[want-1];
+    }
+
+    function openSheet(cid){
+      var c=CS[cid];if(!c)return;
+      document.body.classList.add('no-scroll');
+      document.getElementById('sheetTitle').textContent=c.title||'请选择';
+      var bd=document.getElementById('sheetBody'),h='';
+      for(var i=0;i<c.items.length;i++){
+        var it=c.items[i],sel=(it.v===c.value)?' sel':'';
+        h+='<div class="sheet-it'+sel+'" data-v="'+it.v+'" data-cid="'+cid+'">'+
+          '<span class="lbl">'+it.t+'</span><span class="ck"></span></div>';
+      }
+      bd.innerHTML=h;
+      setTimeout(function(){var s=bd.querySelector('.sheet-it.sel');if(s)s.scrollIntoView({block:'center',behavior:'auto'});},50);
+      document.getElementById('sheetMask').classList.add('on');
+      document.getElementById('sheet').classList.add('on');
+      bd.onclick=function(e){
+        var el=e.target.closest('.sheet-it');if(!el)return;
+        var v=el.getAttribute('data-v'),ccid=el.getAttribute('data-cid');
+        CS[ccid].value=v;
+        CS[ccid].btn.querySelector('.txt').textContent=el.querySelector('.lbl').textContent;
+        // 改了年或月，要按该月实际天数重建日期列表
+        if(ccid==='tY'||ccid==='tM')refreshDayOptions();
+        closeSheet();
+      };
+    }
+    function closeSheet(){
+      document.body.classList.remove('no-scroll');
+      document.getElementById('sheetMask').classList.remove('on');
+      document.getElementById('sheet').classList.remove('on');
+    }
+    document.getElementById('sheetMask').addEventListener('click',closeSheet);
+    document.getElementById('sheetClose').addEventListener('click',closeSheet);
+
+
+    function generateAndQueryAi(){
+      var prompt=buildHexPrompt();
+      if(!prompt){toast('请先生成卦象');return;}
+
+      var svc = getAiService();
+      try{
+        if(svc === 'deepseek'){
+          var dsKey = localStorage.getItem('deepseek_key');
+          if(dsKey && dsKey.trim()){ generateWithKey(prompt, ''); return; }
+          toast('请先设置 DeepSeek Key');
+        }else{
+          var saved = localStorage.getItem('mimo_key');
+          if(saved && saved.trim()){ generateWithKey(prompt, saved.trim()); return; }
+          toast('请先设置 MIMO Key');
+        }
+      }catch(e){}
+      go('settings');
+    }
+
+    var _twTimer = null;
+    function aiFormat(raw) {
+      if (!raw || typeof raw !== 'string') return '';
+      try {
+        var t = raw
+          .replace(/\r\n/g, '\n')
+          .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+          .replace(/#{1,3}\s*(.+)/g, '<b>$1</b>');
+        var parts = t.split(/\n{2,}/);
+        if (parts.length <= 1) parts = t.split(/\n/);
+        return parts.map(function(p) {
+          p = p.trim();
+          if (!p) return '';
+          p = p.replace(/\n/g, '<br>');
+          return '<p>' + p + '</p>';
+        }).join('');
+      } catch(e) {
+        return '<p>' + raw + '</p>';
+      }
+    }
+
+    //--历史记录
+    function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+    var _skipHisAnim = false;
+    var _savedAiText = null;
+    var _lastSaveTs = 0;
+    // 当前结果页对应哪条历史记录。用 ts 做稳定标识，0 表示“不指定，按最新一条处理”
+    var _currentHisTs = 0;
+    function saveHistory(info) {
+      _currentHisTs = info.ts || 0;
+      if (Date.now() - _lastSaveTs < 1000) return;
+      _lastSaveTs = Date.now();
+      try {
+        var h = JSON.parse(localStorage.getItem('mh-his') || '[]');
+        h.unshift(info);
+        if (h.length > 50) h = h.slice(0, 50);
+        localStorage.setItem('mh-his', JSON.stringify(h));
+      } catch(e) {}
+    }
+    // --保存ai解卦结果
+    function updateHistoryAi(hexInfo, aiText) {
+      try {
+        var h = JSON.parse(localStorage.getItem('mh-his') || '[]');
+        if (!h.length || !hexInfo) return;
+        var target = null, i;
+        // 优先按 ts 定位：翻看旧记录再生成 AI 时，结果要写回那一条，
+        // 而不是永远落到最新一条上
+        if (_currentHisTs) {
+          for (i = 0; i < h.length; i++) {
+            if (h[i].ts === _currentHisTs) { target = h[i]; break; }
+          }
+        }
+        if (!target) {
+          var r = h[0];
+          if (r.q === hexInfo.q && r.ui === hexInfo.ui && r.li === hexInfo.li && r.cl === hexInfo.cl) target = r;
+        }
+        if (!target) return;
+        target.aiText = aiText;
+        localStorage.setItem('mh-his', JSON.stringify(h));
+      } catch(e) {}
+    }
+
+    function loadHistory() {
+      var el = document.getElementById('hisList');
+      var clearBtn = document.querySelector('.his-clear');
+      if (!el) return;
+      var h = [];
+      try { h = JSON.parse(localStorage.getItem('mh-his') || '[]'); } catch(e) {}
+
+       // 去重：同一秒内的相同问题只保留一条
+      var seen = {}, unique = [];
+      for (var i = 0; i < h.length; i++) {
+        var key = h[i].q + '|' + h[i].ts;
+        if (!seen[key]) { seen[key] = true; unique.push(h[i]); }
+      }
+      if (unique.length !== h.length) {
+        localStorage.setItem('mh-his', JSON.stringify(unique));
+        h = unique;
+      }
+
+      if (!h.length) {
+        if (clearBtn) clearBtn.style.display = 'none';
+        el.innerHTML = '<div class="his-empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polyline points="12,6 12,12 16,14"/></svg>暂无历史记录</div>';
+        return;
+      }
+
+      if (clearBtn) clearBtn.style.display = '';
+      var html = '';
+      for (var i = 0; i < h.length; i++) {
+        var r = h[i];
+        var t = new Date(r.ts);
+        var timeStr = pad2(t.getMonth()+1) + '-' + pad2(t.getDate()) + ' ' + pad2(t.getHours()) + ':' + pad2(t.getMinutes());
+        var animCls = _skipHisAnim ? '' : ' his-enter';
+        var delayStyle = _skipHisAnim ? '' : ' style="animation-delay:' + (i * 60) + 'ms"';
+        html += '<div class="his-card' + animCls + '"' + delayStyle + ' onclick="viewHistory(' + i + ')">' +
+                        '<button class="his-del" onclick="event.stopPropagation();deleteHistory(' + i + ');return false">&times;</button>' +
+                        '<div class="his-q">' + esc(r.q) + '</div>' +
+                        '<div class="his-meta">' +
+                          '起卦时间：' + timeStr + '<br>' +
+                          '卦式：' + esc(r.method) + '（' + esc(r.detail) + '）' +
+                        '</div></div>';
+      }
+      el.innerHTML = html;
+      _skipHisAnim = false;
+    }
+
+    function viewHistory(idx) {
+      var h = [];
+      try { h = JSON.parse(localStorage.getItem('mh-his') || '[]'); } catch(e) {}
+      if (!h[idx]) return;
+      var r = h[idx];
+      currentHexInfo = null;
+      _savedAiText = r.aiText || null;
+      _currentHisTs = r.ts || 0;
+      showResult(r.q, r.method, r.ui, r.li, r.cl, r.numInfo);
+    }
+
+    var _deletingHis = false;
+    function deleteHistory(idx) {
+      if (_deletingHis) return;   // 上一张还在收起动画里，忽略这次点击
+      var cards = document.querySelectorAll('.his-card');
+      if (!cards[idx]) return;
+      // 先把要删的那条按 ts 记下来。idx 只是动画结束前的临时坐标，
+      // 直接拿它 splice，连删两条时第二次的索引已经整体前移了
+      var h = [];
+      try { h = JSON.parse(localStorage.getItem('mh-his') || '[]'); } catch(e) {}
+      var victim = h[idx];
+      if (!victim) return;
+      var victimTs = victim.ts;
+      _deletingHis = true;
+      var card = cards[idx];
+      card.classList.add('removing');
+      card.onclick = null;
+      setTimeout(function() {
+        _skipHisAnim = true;
+        var cur = [];
+        try { cur = JSON.parse(localStorage.getItem('mh-his') || '[]'); } catch(e) {}
+        var at = -1, j;
+        if (victimTs) {
+          for (j = 0; j < cur.length; j++) {
+            if (cur[j].ts === victimTs) { at = j; break; }
+          }
+        }
+        if (at < 0) at = idx;   // 记录里没有 ts 时退回原索引
+        if (at >= 0 && at < cur.length) cur.splice(at, 1);
+        localStorage.setItem('mh-his', JSON.stringify(cur));
+        _deletingHis = false;
+        loadHistory();
+      }, 400);
+    }
+
+    function showConfirm(msg, onOk) {
+      var mask = document.getElementById('confirmMask');
+      var sheet = document.getElementById('confirmSheet');
+      document.getElementById('confirmMsg').textContent = msg;
+      document.body.classList.add('no-scroll');
+      mask.classList.add('on');
+      sheet.classList.add('on');
+
+      function close() {
+        document.body.classList.remove('no-scroll');
+        mask.classList.remove('on');
+        sheet.classList.remove('on');
+        document.getElementById('confirmOk').onclick = null;
+      }
+
+      document.getElementById('confirmCancel').onclick = close;
+      document.getElementById('confirmClose').onclick = close;
+      mask.onclick = close;
+      document.getElementById('confirmOk').onclick = function() {
+        close();
+        onOk();
+      };
+    }
+
+    function clearHistory() {
+      showConfirm('确定清空所有历史记录？', function() {
+        var cards = document.querySelectorAll('.his-card');
+        if (!cards.length) {
+          _skipHisAnim = true;
+          localStorage.removeItem('mh-his');
+          loadHistory();
+          return;
+        }
+        for (var i = 0; i < cards.length; i++) {
+          (function(card, delay) {
+            card.onclick = null;
+            var del = card.querySelector('.his-del');
+            if (del) del.onclick = null;
+            setTimeout(function() {
+              card.classList.add('removing-all');
+            }, delay);
+          })(cards[i], i * 60);
+        }
+        setTimeout(function() {
+          _skipHisAnim = true;
+          localStorage.removeItem('mh-his');
+          loadHistory();
+        }, cards.length * 60 + 400);
+      });
+    }
+    //----
+
+    function typewriterReveal(el, formattedHtml) {
+      if (_twTimer) { clearTimeout(_twTimer); _twTimer = null; }
+
+      // 如果内容为空，直接显示错误提示
+      if (!formattedHtml || !formattedHtml.trim()) {
+        el.innerHTML = '<span style="color:var(--red)">AI 返回内容为空，请重试</span>';
+        var genBtn = document.getElementById('genHexBtn');
+        if(genBtn){ genBtn.style.display=''; genBtn.disabled=false; genBtn.innerHTML=(getAiService()==='deepseek' ? '✦ 调用 DeepSeek 生成解卦信息 ✦' : '✦ 调用 MiMo 生成解卦信息 ✦'); }
+        return;
+      }
+
+      // 先用纯文本打字，打完后一次性替换为格式化版本
+      var plainText = formattedHtml.replace(/<[^>]*>/g, '');
+      if (!plainText || !plainText.trim()) {
+        el.innerHTML = formattedHtml;
+        var genBtn = document.getElementById('genHexBtn');
+        if (genBtn) genBtn.style.display = 'none';
+        return;
+      }
+
+      var wrapper = document.createElement('div');
+      wrapper.className = 'ai-text';
+      el.innerHTML = '';
+      el.appendChild(wrapper);
+      var textNode = document.createTextNode('');
+      wrapper.appendChild(textNode);
+
+      var i = 0;
+      function next() {
+        if (i >= plainText.length) {
+          wrapper.innerHTML = formattedHtml;
+          _twTimer = null;
+          var genBtn = document.getElementById('genHexBtn');
+          if (genBtn) genBtn.style.display = 'none';
+          return;
+        }
+        textNode.textContent += plainText.charAt(i);
+        i++;
+        var pg = document.getElementById('pg-result');
+        if (pg) pg.scrollTop = pg.scrollHeight;
+        _twTimer = setTimeout(next, 60); // 改为60ms，更快显示完整内容
+      }
+      next();
+    }
+
+    function generateWithKey(prompt,apiKey){
+      var genBtn=document.getElementById('genHexBtn');
+      if(genBtn) genBtn.style.display='none';
+      var el=document.getElementById('aiResult');
+      if(el) el.innerHTML='<span class="ai-text">生成中…（深度思考模型可能需要 1–2 分钟，请勿退出页面）</span>';
+
+      var svc = getAiService();
+
+      if(typeof AIService!=='undefined'){
+        if(svc === 'deepseek'){
+          // DeepSeek
+          var dsKey = localStorage.getItem('deepseek_key') || '';
+          AIService.setDeepseekConfig(dsKey, '', getDsModel());
+          var cbId=_genCbId();
+          window._aiCallback[cbId]=function(ok,msg){
+            delete window._aiCallback[cbId];
+            try {
+              if(ok && msg && msg.trim()){
+                if(currentHexInfo) updateHistoryAi(currentHexInfo, msg);
+                if(el) typewriterReveal(el, aiFormat(msg));
+              } else {
+                throw new Error(msg || '返回内容为空');
+              }
+            } catch(e) {
+              if(el) el.innerHTML='<span style="color:var(--red);">AI 解卦失败：'+esc(e.message)+'</span>';
+              if(genBtn){ genBtn.style.display=''; genBtn.disabled=false; genBtn.innerHTML=(getAiService()==='deepseek' ? '✦ 调用 DeepSeek 生成解卦信息 ✦' : '✦ 调用 MiMo 生成解卦信息 ✦'); }
+            }
+          };
+          if(currentHexInfo){
+            AIService.deepseekInterpret(JSON.stringify(currentHexInfo), cbId);
+          }else{
+            AIService.deepseekInterpret(prompt, cbId);
+          }
+        }else{
+          // MiMo（原有逻辑）
+          AIService.setMiMoConfig(apiKey, '', getModel());
+          var cbId=_genCbId();
+          window._aiCallback[cbId]=function(ok,msg){
+            delete window._aiCallback[cbId];
+            try {
+              if(ok && msg && msg.trim()){
+                if(currentHexInfo) updateHistoryAi(currentHexInfo, msg);
+                if(el) typewriterReveal(el, aiFormat(msg));
+              } else {
+                throw new Error(msg || '返回内容为空');
+              }
+            } catch(e) {
+              if(el) el.innerHTML='<span style="color:var(--red);">AI 解卦失败：'+esc(e.message)+'</span>';
+              if(genBtn){ genBtn.style.display=''; genBtn.disabled=false; genBtn.innerHTML=(getAiService()==='deepseek' ? '✦ 调用 DeepSeek 生成解卦信息 ✦' : '✦ 调用 MiMo 生成解卦信息 ✦'); }
+            }
+          };
+          if(currentHexInfo){
+            AIService.mimoAiInterpret(JSON.stringify(currentHexInfo), cbId);
+          }else{
+            AIService.mimoAiInterpret(prompt, cbId);
+          }
+        }
+      }else{
+        fetch('/mimo-ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:prompt,apiKey:apiKey})})
+        .then(function(r){return r.json();}).then(function(d){
+          try {
+            if(d.error){
+              throw new Error(d.error);
+            } else if(!d.text || !d.text.trim()){
+              throw new Error('返回内容为空');
+            } else {
+              if(currentHexInfo) updateHistoryAi(currentHexInfo, d.text);
+              typewriterReveal(el, aiFormat(d.text));
+            }
+          } catch(e) {
+            el.innerHTML='<span style="color:var(--red);">AI 解卦失败：'+esc(e.message)+'</span>';
+            if(genBtn){ genBtn.style.display=''; genBtn.disabled=false; genBtn.innerHTML=(getAiService()==='deepseek' ? '✦ 调用 DeepSeek 生成解卦信息 ✦' : '✦ 调用 MiMo 生成解卦信息 ✦'); }
+          }
+        }).catch(function(e){
+          el.innerHTML='<span style="color:var(--red);">网络请求失败，请检查网络</span>';
+          if(genBtn){ genBtn.style.display=''; genBtn.disabled=false; genBtn.innerHTML=(getAiService()==='deepseek' ? '✦ 调用 DeepSeek 生成解卦信息 ✦' : '✦ 调用 MiMo 生成解卦信息 ✦'); }
+        });
+      }
+    }
+
+    function triIdx(n){var r=n%8;return(r===0?8:r)-1;}
+    function hexLines(ui,li){return TLN[li].concat(TLN[ui]);}
+    function triFromL(l){for(var i=0;i<8;i++)if(TLN[i][0]===l[0]&&TLN[i][1]===l[1]&&TLN[i][2]===l[2])return i;return 0;}
+    function yearGZ(y){return TG[((y-4)%10+10)%10]+DZ[((y-4)%12+12)%12];}
+    function yearBranchNum(y){return((y-4)%12+12)%12+1;}
+    function doy(m,d){var a=[0,0,31,59,90,120,151,181,212,243,273,304,334];return a[m]+d;}
+    function getST(m,d){var dy=doy(m,d);var p=ST[ST.length-1],n2=ST[0];
+      for(var i=0;i<ST.length;i++){var s=doy(ST[i].m,ST[i].d);if(dy<s){n2=ST[i];p=i?ST[i-1]:ST[ST.length-1];break;}
+      if(i===ST.length-1){p=ST[i];n2=ST[0];}}return p.n+' — '+n2.n;}
+    function esc(t){var d=document.createElement('div');d.textContent=t;return d.innerHTML;}
+
+    function getLunarInfo(sy,sm,sd,sh){
+      var sol=Solar.fromYmd(sy,sm,sd);
+      var lu=sol.getLunar();
+      var mRaw=lu.getMonth(),mAbs=Math.abs(mRaw);
+      var mName=(mRaw<0?'闰':'')+MNAME[mAbs-1];
+      var hName=getHourName(sh);
+      var lunarStr=lu.getYearInGanZhi()+'年'+mName+'月'+DNAME[lu.getDay()-1]+'日 '+hName;
+      var ec=lu.getEightChar();
+      var dayGan=ec.getDay().charAt(0);
+      var dayGanIdx=TG.indexOf(dayGan);
+      var hZhiIdx=hourToZhiIdx(sh);
+      var hGZ=hourGanZhi(dayGanIdx,hZhiIdx);
+      var gzStr=ec.getYear()+'年 '+ec.getMonth()+'月 '+ec.getDay()+'日 '+hGZ+'时';
+      return{year:lu.getYear(),month:mAbs,day:lu.getDay(),isLeap:mRaw<0,lunarStr:lunarStr,gzStr:gzStr};
+    }
+
+    function doTime(){
+      var q=document.getElementById('tQ').value.trim();
+      if(!q)return toast('请输入所问之事');
+      var y=+CS['tY'].value,m=+CS['tM'].value,d=+CS['tD'].value,h=+CS['tH'].value;
+      var ybn=yearBranchNum(y),s1=ybn+m+d,s2=s1+h;
+
+      // 把选中的农历日期转换为公历（该月没有三十时 fromYmd 会抛异常）
+      var lunarObj;
+      try{
+        lunarObj=Lunar.fromYmd(y,m,d);
+      }catch(e){
+        toast('农历'+MNAME[m-1]+'月只有'+lunarMonthDays(y,m)+'天，请重新选择日期');
+        refreshDayOptions();
+        return;
+      }
+      var solarObj = lunarObj.getSolar();
+      var actualHour = ((h - 1) * 2 + 23) % 24;
+      var customDate = {
+        sy: solarObj.getYear(),
+        sm: solarObj.getMonth(),
+        sd: solarObj.getDay(),
+        sh: actualHour
+      };
+
+      // 历史记录：起卦时间 = 点击按钮的时间，detail = 选择的农历时间
+      saveHistory({
+        q:q, method:'时间起卦',
+        ui:triIdx(s1), li:triIdx(s2), cl:s2%6||6,
+        numInfo:null, ts:Date.now(),
+        detail: y+'年'+MNAME[m-1]+'月'+DNAME[d-1]+' '+getHourName(actualHour)
+      });
+
+      showResult(q,'时间起卦',triIdx(s1),triIdx(s2),s2%6||6,null,customDate);
+    }
+    function doNum(){
+      var q=document.getElementById('nQ').value.trim();
+      if(!q)return toast('请输入所问之事');
+      var a=parseInt(document.getElementById('n1').value);
+      var b=parseInt(document.getElementById('n2').value);
+      var c=parseInt(document.getElementById('n3').value);
+      if(isNaN(a)||isNaN(b)||isNaN(c))return toast('请输入三个数字');
+      var na=Math.abs(a),nb=Math.abs(b),nc=Math.abs(c);
+      var sum = na + nb + nc;
+      var numInfo={a:na,b:nb,c:nc,ra:na%8||8,rb:nb%8||8,sum:sum, rc:sum%6||6};
+      var cl = numInfo.rc;
+
+        saveHistory({
+          q:q, method:'数字起卦',
+          ui:triIdx(na), li:triIdx(nb), cl:cl,
+          numInfo:numInfo, ts:Date.now(),
+          detail: na+', '+nb+', '+nc
+        });
+
+        showResult(q,'数字起卦',triIdx(na),triIdx(nb),cl,numInfo,null);
+    }
+    function doRandom(){
+      var ids=['n1','n2','n3'],ct=0;
+      var iv=setInterval(function(){
+        ids.forEach(function(id){document.getElementById(id).value=Math.floor(Math.random()*100)+1;});
+        ct++;if(ct>=12)clearInterval(iv);
+      },50);
+    }
+
+    function showResult(q,method,ui,li,cl,numInfo,customDate){
+      var now=new Date();
+      var sy,sm,sd,sh,smn;
+      if(customDate){
+        sy=customDate.sy;
+        sm=customDate.sm;
+        sd=customDate.sd;
+        sh=customDate.sh;
+        smn=0;
+      }else{
+        sy=now.getFullYear();
+        sm=now.getMonth()+1;
+        sd=now.getDate();
+        sh=now.getHours();
+        smn=now.getMinutes();
+      }
+      var li2=getLunarInfo(sy,sm,sd,sh);
+      var solarStr=sy+'年'+sm+'月'+sd+'日 '+sh+'时'+(smn<10?'0':'')+smn+'分';
+      var stStr=getST(sm,sd);
+      var mLines=hexLines(ui,li);
+      var mutual=calcMutual(mLines);
+      var changed=calcChanged(mLines,cl);
+      var inLower=cl<=3;
+      var tiIdx=inLower?ui:li,yongIdx=inLower?li:ui;
+      var tiPos=inLower?'上卦':'下卦',yongPos=inLower?'下卦':'上卦';
+
+      var line2Label,line2Value;
+      if(numInfo){
+        line2Label='数字';
+        line2Value=numInfo.a+'余'+numInfo.ra+'　'+numInfo.b+'余'+numInfo.rb+'　'+numInfo.c+'所和'+numInfo.sum+'余'+numInfo.rc;
+      }else{
+        line2Label='公历';
+        line2Value=solarStr;
+      }
+
+
+      var h='<div class="ic2">'+
+        '<div class="ir"><span class="il">提问</span><span class="iv">'+esc(q)+'</span></div>'+
+        '<div class="ir"><span class="il">卦式</span><span class="iv">'+method+'</span></div>'+
+        '<div class="ir"><span class="il">'+line2Label+'</span><span class="iv">'+line2Value+'</span></div>'+
+        '<div class="ir"><span class="il">农历</span><span class="iv">'+li2.lunarStr+'</span></div>'+
+        '<div class="ir"><span class="il">节气</span><span class="iv">'+stStr+'</span></div>'+
+        '<div class="ir"><span class="il">干支</span><span class="iv">'+li2.gzStr+'</span></div>'+
+        '<div class="ir"><span class="il">动爻</span><span class="iv red">第'+cl+'爻</span></div></div>'+
+        '<div class="hr">'+
+        cardHTML('本 卦',ui,li,mLines,cl,true,tiIdx,yongIdx)+
+        cardHTML('互 卦',mutual.ui,mutual.li,mutual.lines,-1,false,0,0)+
+        cardHTML('变 卦',changed.ui,changed.li,changed.lines,-1,false,0,0)+'</div>'+
+        '<div class="ac"><div class="at">体用关系</div>'+
+        '<div class="al">'+tiPos+'为<b>体</b>，'+yongPos+'为<b>用</b></div>'+
+        '<div class="al">体卦：<b><span class="wx" style="color:var(--'+WXC[tiIdx]+')">'+TNAME[tiIdx]+'（'+TELE[tiIdx]+'）</span></b></div>'+
+        '<div class="al">用卦：<b><span class="wx" style="color:var(--'+WXC[yongIdx]+')">'+TNAME[yongIdx]+'（'+TELE[yongIdx]+'）</span></b></div>'+
+        '<div class="al">五行：<b>'+wxRel(tiIdx,yongIdx)+'</b></div></div>'+
+        '<div class="ac"><div class="at">解卦参考</div>'+
+        '<div class="al" id="aiRefContent">'+
+          (_savedAiText
+          ? '<button id="genHexBtn" style="display:none" onclick="generateAndQueryAi()" class="ai-btn">✦ '+(getAiService()==='deepseek'?'调用 DeepSeek 生成解卦信息':'调用 MiMo 生成解卦信息')+' ✦</button>'
+          : '<button id="genHexBtn" onclick="generateAndQueryAi()" class="ai-btn">✦ '+(getAiService()==='deepseek'?'调用 DeepSeek 生成解卦信息':'调用 MiMo 生成解卦信息')+' ✦</button>')+
+        '<div id="aiResult" style="color:var(--sub);font-size:16px;line-height:1.6;">'+
+          (_savedAiText ? aiFormat(_savedAiText) : '')+
+        '</div>'+
+        '</div></div>';
+      document.getElementById('resBox').innerHTML=h;
+      currentHexInfo={q:q,method:method,line2Label:line2Label,line2Value:line2Value,
+        lunar:li2.lunarStr,gz:li2.gzStr,st:stStr,
+        ui:ui,li:li,lines:mLines,cl:cl,tiIdx:tiIdx,yongIdx:yongIdx,
+        tiPos:tiPos,yongPos:yongPos};
+        _savedAiText = null;
+        go('result');
+    }
+    function buildHexPrompt(){
+      if(!currentHexInfo)return '';
+      var p=currentHexInfo,uiName=TNAME[p.ui],liName=TNAME[p.li];
+      var prompt='根据以下提问事项和梅花易数卦象信息，帮忙分析一下：\n\n'+
+        '提问事项：'+esc(p.q)+'\n'+
+        '起卦方式：'+p.method+'\n'+
+        '本卦：'+uiName+liName+'（第'+p.cl+'爻变）\n'+
+        '体用关系：'+p.tiPos+'为体（'+TNAME[p.tiIdx]+'），'+p.yongPos+'为用（'+TNAME[p.yongIdx]+'）\n'+
+        '农历时间：'+p.lunar+'\n'+
+        '干支纪时：'+p.gz+'\n\n'+
+        '解一下此卦象的含义，结合提问事项，给出详细分析和建议。';
+      return prompt;
+    }
+
+    function calcMutual(ls){
+      var ml=[ls[1],ls[2],ls[3]],mu=[ls[2],ls[3],ls[4]];
+      var li2=triFromL(ml),ui=triFromL(mu);return{lines:hexLines(ui,li2),ui:ui,li:li2};
+    }
+    function calcChanged(ls,cl){
+      var c=ls.slice();c[cl-1]=c[cl-1]^1;
+      var li2=triFromL(c.slice(0,3)),ui=triFromL(c.slice(3,6));return{lines:c,ui:ui,li:li2};
+    }
+    function cardHTML(label,ui,li,lines,chg,isMain,ti,yg){
+      var nm=HN[ui][li],full=TNAT[ui]+TNAT[li]+nm,cls='hc'+(isMain?' main':'');
+      var uiC=WXC[ui],liC=WXC[li];
+      var pairBadges = '<div class="bg"><span class="bdg ti">上·'+TNAME[ui]+'</span><span class="bdg yg">下·'+TNAME[li]+'</span></div>';
+      var badges = '';
+      if(isMain){
+        badges = '<div class="bg"><span class="bdg ti">'+TNAME[ti]+'·体</span><span class="bdg yg">'+TNAME[yg]+'·用</span></div>';
+      }else{
+        badges = pairBadges;
+      }
+      return '<div class="'+cls+'"><div class="tp">'+label+'</div><div class="nm">'+nm+'</div><div class="ds">'+full+'</div>'+renderLines(lines,chg,ui,li)+badges+'</div>';
+     }
+    function renderLines(ls,chg,ui,li){
+      var h='<div class="lc">';
+      for(var i=5;i>=0;i--){
+        var isY=ls[i]===1,isC=(i+1===chg);
+        var triIdx=(i>=3)?ui:li;
+        var lineColor='var(--'+WXC[triIdx]+')';
+        h+='<div class="lr'+(isC?' mv':'')+'">';
+        if(isY)h+='<div class="bar f" style="background:'+lineColor+'"></div>';
+        else h+='<div class="bar h" style="background:'+lineColor+'"></div><div class="bar h" style="background:'+lineColor+'"></div>';
+        if(isC)h+='<div class="md"></div>';h+='</div>';}
+      return h+'</div>';
+    }
+    function wxRel(ti,yi){
+      var m={'金金':'体用比和，吉','金水':'体生用，泄气','金木':'体克用，耗力','金火':'用克体，大凶','金土':'用生体，吉',
+        '水金':'用生体，吉','水水':'体用比和，吉','水火':'体克用，耗力','水木':'体生用，泄气','水土':'用克体，不利',
+        '木金':'用克体，不利','木水':'用生体，吉','木木':'体用比和，吉','木火':'体生用，泄气','木土':'体克用，耗力',
+        '火金':'体克用，耗力','火水':'用克体，不利','火木':'用生体，吉','火火':'体用比和，吉','火土':'体生用，泄气',
+        '土金':'体生用，泄气','土水':'体克用，耗力','土木':'用克体，不利','土火':'用生体，吉','土土':'体用比和，吉'};
+      return m[TELE[ti]+TELE[yi]]||'';
+    }
+
+    var stack = [];
+    var isAnimating = false;
+    var ANIM_DUR = 380;
+    var scrollPos = {};
+    var currentPage = 'home';
+    var _pendingBack = false;
+
+    history.replaceState({ page: 'home' }, '', '');
+
+    function closeSheetIfOpen() {
+      var closed = false;
+      var sheet = document.getElementById('sheet');
+      if (sheet && sheet.classList.contains('on')) { closeSheet(); closed = true; }
+      return closed;
+    }
+
+    function cleanAnim(el) {
+      el.classList.remove('ios-enter','ios-exit-left','ios-back-enter','ios-back-exit');
+    }
+
+    function initSettingsState() {
+      initSetKeyState();
+      initDsKeyState();
+      updateThemeCheckmarks(getThemeMode());
+      updateBgCheckmarks(getBgMode());
+      updateAiServiceCheckmarks(getAiService());
+      toggleAiSettings(getAiService());
+      updateModelCheckmarks(getModel());
+      updateDsModelCheckmarks(getDsModel());
+      updateBgCustomCard();
+    }
+
+    function go(pg) {
+      closeSheetIfOpen();
+      if (isAnimating) return;
+      var prev = document.getElementById('pg-' + currentPage);
+      var next = document.getElementById('pg-' + pg);
+      if (!prev || !next || prev === next) return;
+
+      if (pg === 'settings') initSettingsState();
+      if (pg === 'history') loadHistory();
+
+      isAnimating = true;
+      _pendingBack = false;
+      scrollPos[prev.id] = prev.scrollTop;
+      stack.push(currentPage);
+      document.body.classList.add('anim');
+
+      if (pg === 'settings') {
+        next.classList.add('on', 'ios-back-enter');
+        prev.classList.add('ios-back-exit');
+      } else {
+        next.classList.add('on', 'ios-enter');
+        prev.classList.add('ios-exit-left');
+      }
+
+      var targetPg = pg;
+      setTimeout(function() {
+        prev.classList.remove('on', 'ios-exit-left', 'ios-back-exit');
+        cleanAnim(next);
+        next.scrollTop = scrollPos[next.id] || 0;
+        document.body.classList.remove('anim');
+        currentPage = targetPg;
+        isAnimating = false;
+        if (_pendingBack) { _pendingBack = false; goBack(); }
+      }, ANIM_DUR);
+
+      nav(pg);
+      history.pushState({ page: pg }, '', '');
+    }
+
+    function goBack() {
+      if (isAnimating) {
+        _pendingBack = true;
+        return false;
+      }
+      closeSheetIfOpen();
+      if (!stack.length) return false;
+
+      var prev = document.getElementById('pg-' + currentPage);
+      var targetPg = stack.pop();
+      var next = document.getElementById('pg-' + targetPg);
+      if (!prev || !next) return false;
+
+      isAnimating = true;
+      _pendingBack = false;
+      scrollPos[prev.id] = prev.scrollTop;
+      document.body.classList.add('anim');
+
+      if (currentPage === 'settings') {
+        next.classList.add('on', 'ios-enter');
+        prev.classList.add('ios-exit-left');
+      } else {
+        next.classList.add('on', 'ios-back-enter');
+        prev.classList.add('ios-back-exit');
+      }
+
+      setTimeout(function() {
+        prev.classList.remove('on', 'ios-back-exit', 'ios-exit-left');
+        cleanAnim(next);
+        next.scrollTop = scrollPos[next.id] || 0;
+        document.body.classList.remove('anim');
+        currentPage = targetPg;
+        isAnimating = false;
+        if (_pendingBack) {
+          _pendingBack = false;
+          if (!goBack() && currentPage === 'home') {
+            window.Android && window.Android.exit();
+          }
+        }
+      }, ANIM_DUR);
+
+      nav(targetPg);
+      return true;
+    }
+
+    // 供原生返回键调用。返回值是原生侧唯一的判据：
+    //   'handled' = 这次返回已被页面消费（关弹窗 / 回退一页 / 动画中记账）
+    //   'exit'    = 已经在首页，交给原生 finish()
+    window._doBack = function() {
+      if (closeSheetIfOpen()) return 'handled';
+      if (isAnimating) {
+        _pendingBack = true;
+        return 'handled';
+      }
+      if (currentPage !== 'home') {
+        goBack();
+        return 'handled';
+      }
+      return 'exit';
+    };
+
+
+    window.addEventListener('popstate', function(e) {
+      if (closeSheetIfOpen()) {
+        history.pushState({ page: 'block' }, '', '');
+        return;
+      }
+      if (isAnimating) {
+        _pendingBack = true;
+        history.pushState({ page: 'block' }, '', '');
+        return;
+      }
+      if (currentPage !== 'home') {
+        goBack();
+        history.pushState({ page: 'block' }, '', '');
+      } else {
+        window.Android && window.Android.exit();
+      }
+    });
+
+
+    /* ── 主题管理 ── */
+    function getSystemDark() { return window.matchMedia('(prefers-color-scheme: dark)').matches; }
+    function getThemeMode() {
+        var m = localStorage.getItem('mh-theme-mode');
+        if (!m) {
+          var o = localStorage.getItem('mh-theme');
+          if (o === 'dark') m = 'dark';
+          else if (o === '') m = 'light';
+          else m = 'system';
+        }
+        return m;
+    }
+    function selectTheme(mode) {
+      localStorage.setItem('mh-theme-mode', mode);
+      var isDark = (mode === 'system') ? getSystemDark() : (mode === 'dark');
+      applyTheme(isDark);
+      updateThemeCheckmarks(mode);
+      if (getBgMode() === 'solid') applyBgMode('solid');
+    }
+/* ── DeepSeek 模型管理 ── */
+function getDsModel() {
+  return localStorage.getItem('ds-model') || 'deepseek-flash';
+}
+
+function selectDsModel(model) {
+  localStorage.setItem('ds-model', model);
+  updateDsModelCheckmarks(model);
+  toast('已切换到 ' + (model === 'deepseek-flash' ? 'DeepSeek Flash' : 'DeepSeek V4 Pro'));
+}
+
+/* ── DeepSeek Key 管理 ── */
+function testDsKey() {
+  var btn = document.getElementById('dsKeyTest');
+  var input = document.getElementById('dsKeyInput');
+  var saveBtn = document.getElementById('dsKeySave');
+  var key = input.value.trim();
+  if (!key) {
+    btn.textContent = '请先输入 Key';
+    btn.style.color = 'var(--red)';
+    saveBtn.disabled = true;
+    return;
+  }
+  btn.disabled = true;
+  btn.textContent = '测试中...';
+  btn.style.color = '';
+  saveBtn.disabled = true;
+  var cbId = _genCbId();
+  window._aiCallback[cbId] = function(ok, msg) {
+    delete window._aiCallback[cbId];
+    btn.disabled = false;
+    if (ok) {
+      btn.textContent = 'Key 有效 ✓';
+      btn.style.color = 'var(--green)';
+      saveBtn.disabled = false;
+    } else {
+      btn.textContent = 'Key 无效';
+      btn.style.color = 'var(--red)';
+      saveBtn.disabled = true;
+    }
+  };
+  AIService.testDeepseekKey(key, cbId);
+}
+
+function modifyDsKey() {
+  localStorage.removeItem('deepseek_key');
+  initDsKeyState();
+  toast('已清除 DeepSeek Key，请重新输入');
+}
+
+function saveDsKey() {
+  var input = document.getElementById('dsKeyInput');
+  var key = input.value.trim();
+  if (!key) return;
+  localStorage.setItem('deepseek_key', key);
+  initDsKeyState();
+  toast('DeepSeek Key 已保存');
+}
+
+// 眼睛图标：睁眼 = 当前是密码状态（点一下显示）；闭眼 = 当前是明文（点一下隐藏）
+var EYE_OPEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+var EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>';
+
+function toggleKeyVisibility(inputId, btnEl) {
+  var input = document.getElementById(inputId);
+  if (!input) return;
+  if (input.type === 'password') {
+    input.type = 'text';
+    btnEl.innerHTML = EYE_OFF;
+  } else {
+    input.type = 'password';
+    btnEl.innerHTML = EYE_OPEN;
+  }
+}
+
+function updateDsModelCheckmarks(model) {
+  var ids = ['dsModelFlash', 'dsModelPro'];
+  var models = ['deepseek-flash', 'deepseek-v4-pro'];
+  for (var i = 0; i < ids.length; i++) {
+    var el = document.getElementById(ids[i]);
+    if (!el) continue;
+    el.classList.remove('selected');
+    if (model === models[i]) el.classList.add('selected');
+  }
+}
+
+function updateThemeCheckmarks(mode) {
+  var ids = ['themeCardLight', 'themeCardDark', 'themeCardSystem'];
+  var modes = ['light', 'dark', 'system'];
+  for (var i = 0; i < ids.length; i++) {
+    var el = document.getElementById(ids[i]);
+    if (!el) continue;
+    el.classList.remove('selected');
+    if (mode === modes[i]) el.classList.add('selected');
+  }
+}
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function() {
+      if (getThemeMode() === 'system') applyTheme(getSystemDark());
+      if (getBgMode() === 'solid') applyBgMode('solid');
+    });
+
+    /* ── Key 管理 ── */
+    function initSetKeyState() {
+      var input = document.getElementById('setKeyInput');
+      if (!input) return;
+      var testBtn = document.getElementById('setKeyTest');
+      var modBtn = document.getElementById('setKeyModify');
+      var saveBtn = document.getElementById('setKeySave');
+      var saved = localStorage.getItem('mimo_key');
+      if (saved && saved.trim()) {
+        input.value = saved.trim();
+        input.disabled = true;
+        testBtn.style.display = 'none';
+        modBtn.style.display = '';
+        saveBtn.style.display = 'none';
+      } else {
+        input.value = '';
+        input.disabled = false;
+        testBtn.style.display = '';
+        testBtn.disabled = false;
+        testBtn.textContent = '测试 Key';
+        testBtn.style.color = '';
+        modBtn.style.display = 'none';
+        saveBtn.style.display = '';
+        saveBtn.disabled = true;
+      }
+    }
+
+    function initDsKeyState() {
+      var input = document.getElementById('dsKeyInput');
+      if (!input) return;
+      var testBtn = document.getElementById('dsKeyTest');
+      var modBtn = document.getElementById('dsKeyModify');
+      var saveBtn = document.getElementById('dsKeySave');
+      var saved = localStorage.getItem('deepseek_key');
+      if (saved && saved.trim()) {
+        input.value = saved.trim();
+        input.disabled = true;
+        testBtn.style.display = 'none';
+        modBtn.style.display = '';
+        saveBtn.style.display = 'none';
+      } else {
+        input.value = '';
+        input.disabled = false;
+        testBtn.style.display = '';
+        testBtn.disabled = false;
+        testBtn.textContent = '测试 Key';
+        testBtn.style.color = '';
+        modBtn.style.display = 'none';
+        saveBtn.style.display = '';
+        saveBtn.disabled = true;
+      }
+    }
+
+    function testSetKey() {
+      var btn = document.getElementById('setKeyTest');
+      var input = document.getElementById('setKeyInput');
+      var saveBtn = document.getElementById('setKeySave');
+      var key = input.value.trim();
+      if (!key) {
+        btn.textContent = '请先输入 Key';
+        btn.style.color = 'var(--red)';
+        saveBtn.disabled = true;
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = '测试中...';
+      btn.style.color = '';
+      saveBtn.disabled = true;
+      var cbId = _genCbId();
+      window._aiCallback[cbId] = function(ok, msg) {
+        delete window._aiCallback[cbId];
+        btn.disabled = false;
+        if (ok) {
+          btn.textContent = 'Key 有效 ✓';
+          btn.style.color = 'var(--green)';
+          saveBtn.disabled = false;
+        } else {
+          btn.textContent = 'Key 无效';
+          btn.style.color = 'var(--red)';
+          saveBtn.disabled = true;
+        }
+      };
+      AIService.testMiMoApiKey(key, cbId);
+    }
+
+    function modifySetKey() {
+      localStorage.removeItem('mimo_key');
+      initSetKeyState();
+      toast('已清除 Key，请重新输入');
+    }
+
+    function saveSetKey() {
+      var input = document.getElementById('setKeyInput');
+      var key = input.value.trim();
+      if (!key) return;
+      localStorage.setItem('mimo_key', key);
+      initSetKeyState();
+      toast('Key 已保存');
+    }
+
+    /* ── AI 服务 / 模型管理 ── */
+    function getAiService() {
+      return localStorage.getItem('ai-service') || 'mimo';
+    }
+
+    function selectAiService(svc) {
+      localStorage.setItem('ai-service', svc);
+      updateAiServiceCheckmarks(svc);
+      toggleAiSettings(svc);
+      toast(svc === 'mimo' ? '已切换到小米 MiMo' : '已切换到 DeepSeek');
+    }
+
+    function toggleAiSettings(svc) {
+      var mimoEl = document.getElementById('mimoSettings');
+      var dsEl = document.getElementById('deepseekSettings');
+      if (mimoEl) mimoEl.style.display = (svc === 'mimo') ? '' : 'none';
+      if (dsEl) dsEl.style.display = (svc === 'deepseek') ? '' : 'none';
+    }
+
+    function updateAiServiceCheckmarks(svc) {
+      var cards = ['aiSvcMimo', 'aiSvcDeepseek'];
+      var svcs = ['mimo', 'deepseek'];
+      for (var i = 0; i < cards.length; i++) {
+        var el = document.getElementById(cards[i]);
+        if (el) el.className = 'model-card' + (svc === svcs[i] ? ' selected' : '');
+      }
+    }
+
+    function getModel() {
+      return localStorage.getItem('mimo-model') || 'mimo-v2.6-flash';
+    }
+
+    // 模型选择
+    function updateModelCheckmarks(model) {
+      var ids = ['modelV26Flash', 'modelV26ProUltraSpeed', 'modelV26Pro'];
+      var models = ['mimo-v2.6-flash', 'mimo-v2.6-pro-ultraspeed', 'mimo-v2.6-pro'];
+      for (var i = 0; i < ids.length; i++) {
+        var el = document.getElementById(ids[i]);
+        if (!el) continue;
+        el.classList.remove('selected');
+        if (model === models[i]) el.classList.add('selected');
+      }
+    }
+
+    function selectModel(model) {
+      localStorage.setItem('mimo-model', model);
+      updateModelCheckmarks(model);
+    }
+
+    //背景管理
+    function getBgMode() {
+      return localStorage.getItem('mh-bg') || 'flow';
+    }
+
+    function selectBg(mode) {
+      localStorage.setItem('mh-bg', mode);
+      applyBgMode(mode);
+      updateBgCheckmarks(mode);
+      var names = {flow:'流光背景',solid:'纯色背景',custom:'自定义背景'};
+      toast('已切换到' + (names[mode] || ''));
+    }
+
+    function applyBgMode(mode) {
+      var orb = document.querySelector('.hyper-bg');
+      if (orb) orb.style.display = (mode === 'flow') ? '' : 'none';
+      document.body.style.backgroundImage = '';
+
+      if (mode === 'solid') {
+        document.body.classList.add('solid-bg');
+        var isDark = document.body.getAttribute('data-theme') === 'dark';
+        document.body.style.background = isDark ? '#111' : '#f0f0f0';
+        document.documentElement.style.setProperty('--bg', isDark ? 'rgba(17,17,17,1)' : 'rgba(240,240,240,1)');
+      } else if (mode === 'custom') {
+        document.body.classList.remove('solid-bg');
+        var img = localStorage.getItem('mh-bg-custom');
+        if (img) {
+          applyBgCustom(img);
+        } else {
+          applyBgMode('flow');
+          localStorage.setItem('mh-bg', 'flow');
+        }
+      } else {
+        document.body.classList.remove('solid-bg');
+        document.body.style.background = '';
+        document.documentElement.style.removeProperty('--bg');
+      }
+    }
+
+    function updateBgCheckmarks(mode) {
+      var ids = ['bgCardFlow', 'bgCardSolid', 'bgCardAdd'];
+      var modes = ['flow', 'solid', 'custom'];
+      for (var i = 0; i < ids.length; i++) {
+        var el = document.getElementById(ids[i]);
+        if (el) el.classList.remove('selected');
+      }
+      var idx = modes.indexOf(mode);
+      if (idx >= 0) {
+        var sel = document.getElementById(ids[idx]);
+        if (sel) sel.classList.add('selected');
+      }
+    }
+
+    function pickBgImage() {
+      document.getElementById('bgImageInput').click();
+    }
+
+    function onBgImagePicked(input) {
+      var file = input.files && input.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function(e) {
+        var dataUrl = e.target.result;
+        try {
+          localStorage.setItem('mh-bg-custom', dataUrl);
+        } catch(err) {
+          toast('图片太大，请选择较小的图片');
+          input.value = '';
+          return;
+        }
+        applyBgCustom(dataUrl);
+        updateBgCustomCard();
+        selectBg('custom');
+        toast('已设置自定义背景');
+        input.value = '';
+      };
+      reader.readAsDataURL(file);
+    }
+
+
+    function applyBgCustom(dataUrl) {
+      var orb = document.querySelector('.hyper-bg');
+      if (orb) orb.style.display = 'none';
+      document.body.style.background = '';
+      document.documentElement.style.removeProperty('--bg');
+      document.body.style.backgroundImage = 'url(' + dataUrl + ')';
+      document.body.style.backgroundSize = 'cover';
+      document.body.style.backgroundPosition = 'center';
+      document.body.style.backgroundAttachment = 'fixed';
+    }
+
+    function updateBgCustomCard() {
+      var card = document.getElementById('bgCardAdd');
+      if (!card) return;
+      var saved = localStorage.getItem('mh-bg-custom');
+      if (saved) {
+        card.className = 'bg-card bg-card-wrap';
+        card.innerHTML =
+          '<div class="bp-custom"><img src="' + saved + '"></div>' +
+          '<div class="bg-label">自定义背景</div>' +
+          '<button class="bg-repick" onclick="event.stopPropagation();pickBgImage()">重选图片</button>';
+        card.onclick = function() { selectBg('custom'); };
+      } else {
+        card.className = 'bg-card bg-card-add';
+        card.innerHTML =
+          '<div class="bp-add">+</div>' +
+          '<div class="bg-label">自定义背景</div>' +
+          '<div class="bg-tip">选择本地图片</div>';
+        card.onclick = pickBgImage;
+      }
+    }
+
+    // 导航
+    function nav(pg) {
+      document.getElementById('bkBtn').className = 'bk' + (pg === 'home' ? ' off' : '');
+      var hiBtn = document.getElementById('hiBtn');
+      var thBtn = document.getElementById('thBtn');
+      if (pg === 'home') {
+        hiBtn.style.display = '';
+        thBtn.style.display = '';
+      } else {
+        hiBtn.style.display = 'none';
+        thBtn.style.display = 'none';
+      }
+      document.getElementById('nT').textContent = {
+        home: '梅花易数', time: '时间起卦', number: '数字起卦',
+        result: '卦象结果', history: '历史记录', settings: '设置'
+      }[pg] || '梅花易数';
+    }
+    /* ── 主题切换（带动画） ── */
+    function applyTheme(isDark) {
+      document.body.setAttribute('data-theme', isDark ? 'dark' : '');
+      var moon = document.getElementById('iconMoon');
+      var sun = document.getElementById('iconSun');
+      if (moon) {
+        moon.style.opacity = isDark ? '0' : '1';
+        moon.style.transform = isDark ? 'rotate(-90deg) scale(0)' : 'rotate(0) scale(1)';
+      }
+      if (sun) {
+        sun.style.opacity = isDark ? '1' : '0';
+        sun.style.transform = isDark ? 'rotate(0) scale(1)' : 'rotate(90deg) scale(0)';
+      }
+      if (window.Android) {
+        window.Android.setDarkMode(isDark);
+      }
+    }
+
+    function toast(m){var t=document.getElementById('toast');t.textContent=m;t.classList.add('on');setTimeout(function(){t.classList.remove('on');},2200);}
+
+    (function(){
+      var mode = getThemeMode();
+      var isDark = (mode === 'system') ? getSystemDark() : (mode === 'dark');
+      applyTheme(isDark);
+      applyBgMode(getBgMode());
+      applyBgMode(getBgMode());
+      initSettingsState();
+
+      var now=new Date(),sy=now.getFullYear(),sm=now.getMonth()+1,sd=now.getDate();
+      var sol=Solar.fromYmd(sy,sm,sd),lu=sol.getLunar();
+      var ly=lu.getYear(),lm=Math.abs(lu.getMonth()),ld=lu.getDay(),lp=lu.getMonth()<0;
+
+      var yi=[],defY=0;
+      for(var y=ly-20;y<=ly+5;y++){yi.push({v:String(y),t:y+'年 '+yearGZ(y)});if(y===ly)defY=yi.length-1;}
+      initCustomSelect('tY',yi,defY,'选择年份');
+
+      var mi=[],defM=0;
+      for(var m=1;m<=12;m++){mi.push({v:String(m),t:MNAME[m-1]+'月'});if(!lp&&m===lm)defM=m-1;}
+      initCustomSelect('tM',mi,defM,'选择月份');
+
+      var dCount=lunarMonthDays(ly,lm);
+      var di=[];
+      for(var d=1;d<=dCount;d++){di.push({v:String(d),t:DNAME[d-1]});}
+      initCustomSelect('tD',di,Math.min(ld,dCount)-1,'选择日期');
+
+      var hi=[],defH=0;
+      var hNames=['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
+      var ch=now.getHours(),chi;
+      if(ch>=23||ch<1)chi=0;else chi=Math.floor((ch+1)/2);
+      for(var i=1;i<=12;i++){
+        hi.push({v:String(i),t:hNames[i-1]+'时 ('+(((i-1)*2+23)%24)+':00-'+(((i-1)*2+1)%24)+':00)'});
+        if(i-1===chi)defH=i-1;
+      }
+      initCustomSelect('tH',hi,defH,'选择时辰');
+    })();
+
+    /* ── 果冻弹性滚动效果 ── */
+    (function() {
+      var startY = 0, offset = 0, pulling = false, ticking = false;
+      var pg = null, clipY = 0;
+
+      function getPage() { return document.querySelector('.pg.on'); }
+      function isAtTop() {
+        var p = document.querySelector('.pg.on');
+        return p && p.scrollTop <= 0;
+      }
+      function isAtBottom() {
+        var p = document.querySelector('.pg.on');
+        return p && (p.scrollTop + p.clientHeight) >= p.scrollHeight - 1;
+      }
+      function isSheetOpen() {
+        var s1 = document.getElementById('sheet');
+        var s2 = document.getElementById('mimoSheet');
+        return (s1 && s1.classList.contains('on')) || (s2 && s2.classList.contains('on'));
+      }
+
+      // 回弹时把页面裁剪到导航栏下沿。导航栏是半透明毛玻璃，背后一旦有内容
+      // 划过，看上去就像导航栏自己在抖；裁掉之后回弹只发生在 .pg 里面。
+      function setClip(on) {
+        if (!pg) return;
+        var v = on ? ('inset(' + clipY + 'px 0 0 0)') : '';
+        pg.style.clipPath = v;
+        pg.style.webkitClipPath = v;
+      }
+
+      function applyBounce() {
+        if (!pg) return;
+        if (offset !== 0) setClip(true);
+        pg.style.transform = 'translate3d(0,' + offset + 'px,0)';
+        pg.style.webkitTransform = 'translate3d(0,' + offset + 'px,0)';
+        ticking = false;
+      }
+      function snapBack() {
+        if (!pg) return;
+        pg.style.transition = 'transform 0.35s cubic-bezier(.2,.8,.3,1)';
+        pg.style.transform = 'translate3d(0,0,0)';
+        pg.style.webkitTransform = 'translate3d(0,0,0)';
+        setTimeout(function() {
+          if (pg) {
+            pg.style.transition = ''; pg.style.transform = ''; pg.style.webkitTransform = '';
+            setClip(false);
+          }
+        }, 360);
+      }
+
+      document.addEventListener('touchstart', function(e) {
+        if (isSheetOpen()) { pulling = false; pg = null; return; }
+        pg = getPage(); startY = e.touches[0].pageY; pulling = true;
+        if (pg) {
+          pg.style.transition = ''; pg.style.willChange = 'transform';
+          // 导航栏实际底边（含状态栏留白），用来算裁剪高度
+          var navEl = document.querySelector('.nav');
+          clipY = navEl ? Math.round(navEl.getBoundingClientRect().bottom) : 0;
+        }
+      }, { passive: true });
+
+      document.addEventListener('touchmove', function(e) {
+        if (isSheetOpen() || !pulling || !pg) return;
+        var currentY = e.touches[0].pageY, diff = currentY - startY;
+        if ((isAtTop() && diff > 0) || (isAtBottom() && diff < 0)) {
+          offset = diff * 0.3;
+          if (!ticking) { ticking = true; requestAnimationFrame(applyBounce); }
+        } else {
+          if (offset !== 0) { offset = 0; requestAnimationFrame(applyBounce); }
+        }
+      }, { passive: true });
+
+      document.addEventListener('touchend', function() {
+        if (isSheetOpen() || !pulling) return;
+        pulling = false;
+        if (offset !== 0) requestAnimationFrame(snapBack);
+        else setClip(false);
+        offset = 0;
+        if (pg) pg.style.willChange = '';
+      }, { passive: true });
+    })();
+    window.addEventListener('load', function(){
+      document.querySelectorAll('.hyper-orb').forEach(function(el){
+        el.style.animationPlayState='running';
+      });
+    });
+    /* ── 首页左右滑动手势 ── */
+    (function() {
+      var swipeStartX = 0, swipeStartY = 0, swipeActive = false;
+      var SWIPE_DIST = 80;
+
+      document.addEventListener('touchstart', function(e) {
+        if (currentPage !== 'home' || isAnimating) { swipeActive = false; return; }
+        var s1 = document.getElementById('sheet');
+        if (s1 && s1.classList.contains('on')) { swipeActive = false; return; }
+        swipeStartX = e.touches[0].pageX;
+        swipeStartY = e.touches[0].pageY;
+        swipeActive = true;
+      }, { passive: true });
+
+      document.addEventListener('touchend', function(e) {
+        if (!swipeActive || currentPage !== 'home') { swipeActive = false; return; }
+        swipeActive = false;
+        var dx = e.changedTouches[0].pageX - swipeStartX;
+        var dy = e.changedTouches[0].pageY - swipeStartY;
+        // 必须是水平滑动且距离够大
+        if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > SWIPE_DIST) {
+          if (dx > 0) {
+            go('settings');
+          } else {
+            go('history');
+          }
+        }
+      }, { passive: true });
+    })();
+</script>
+</body>
+</html>
